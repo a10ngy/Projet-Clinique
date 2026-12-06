@@ -4,6 +4,8 @@ const COMMUNES = ['appels:voir', 'appels:creer', 'appels:commenter'];
 export const PERMISSIONS_PAR_ROLE = {
   admin: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver', 'parametres:gerer', 'utilisateurs:gerer', 'journal:voir'],
   reception: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver'],
+  // Coordonne les suivis : mêmes droits que la réception, sans l'administration
+  coordination: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver'],
   equipe: [...COMMUNES, 'appels:modifier_siens'],
   infirmiere: [...COMMUNES, 'appels:modifier_siens'],
 };

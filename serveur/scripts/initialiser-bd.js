@@ -37,6 +37,7 @@ const comptes = [
   ['Émile Équipe', 'equipe@clinique.test', 3],
   ['Inès Infirmière', 'infirmiere@clinique.test', 4],
   ['Maxime Équipe', 'maxime@clinique.test', 3],
+  ['Coralie Coordonnatrice', 'coordination@clinique.test', 5],
 ];
 await connexion.query(
   'INSERT INTO utilisateurs (nom_complet, courriel, mot_de_passe_hash, role_id) VALUES ?',
@@ -55,9 +56,10 @@ const descriptions = [
 const langues = ['fr', 'fr', 'en', 'fr', 'es', 'fr'];
 const maintenant = Date.now();
 const appels = [];
+let prochainBureau = 0;
 for (let i = 0; i < 24; i++) {
   const recuLe = new Date(maintenant - (i * 7 + 1) * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
-  const boite = i % 3 === 0 ? null : (i % 4) + 1;
+  const boite = i % 3 === 0 ? null : (prochainBureau++ % 6) + 1; // les 6 bureaux à tour de rôle, ou appel répondu
   appels.push([
     noms[i % noms.length],
     `+1819555${String(100 + i).padStart(4, '0')}`,

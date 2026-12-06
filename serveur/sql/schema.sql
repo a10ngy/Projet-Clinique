@@ -20,6 +20,7 @@ CREATE TABLE utilisateurs (
   CONSTRAINT fk_utilisateurs_role FOREIGN KEY (role_id) REFERENCES roles (id)
 );
 
+-- Bureaux qui prennent des appels, chacun avec sa boîte vocale (liste fournie par la clinique)
 CREATE TABLE boites_vocales (
   id TINYINT UNSIGNED PRIMARY KEY,
   nom VARCHAR(60) NOT NULL,
@@ -143,14 +144,22 @@ CREATE TABLE journal_acces (
 );
 
 -- Données de référence (modifiables ensuite dans l'administration)
+-- Rôles = permissions (voir src/securite/permissions.js). Les codes ne changent jamais, seuls les libellés.
 INSERT INTO roles (id, code, libelle) VALUES
-  (1, 'admin', 'Administrateur'),
-  (2, 'reception', 'Réceptionniste'),
+  (1, 'admin', 'Direction (administration)'),
+  (2, 'reception', 'Réception / Accueil'),
   (3, 'equipe', 'Membre de l''équipe'),
-  (4, 'infirmiere', 'Infirmière');
+  (4, 'infirmiere', 'Infirmière d''accueil'),
+  (5, 'coordination', 'Infirmière coordonnatrice');
 
+-- Postes téléphoniques à compléter quand la clinique les fournira
 INSERT INTO boites_vocales (id, nom) VALUES
-  (1, 'Boîte vocale 1'), (2, 'Boîte vocale 2'), (3, 'Boîte vocale 3'), (4, 'Boîte vocale 4');
+  (1, 'Directrice'),
+  (2, 'Infirmière coordonnatrice'),
+  (3, 'Réception'),
+  (4, 'Bureau Accueil'),
+  (5, 'Bureau Infirmière Accueil (1)'),
+  (6, 'Bureau Infirmière Accueil (2)');
 
 INSERT INTO statuts (libelle, couleur, groupe, ordre) VALUES
   ('Nouveau message', '#2563eb', 'en_attente', 1),

@@ -125,9 +125,9 @@ export function FormulaireAppel({ appel, onEnregistre, onFermer }: Props) {
               {actifs(categories).map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}
             </select>
           </Champ>
-          <Champ etiquette="Boîte vocale" erreur={erreurs.boite_vocale_id}>
+          <Champ etiquette="Bureau (boîte vocale)" erreur={erreurs.boite_vocale_id}>
             <select value={champs.boite_vocale_id} onChange={modifier('boite_vocale_id')}>
-              <option value="">Appel répondu (aucune boîte)</option>
+              <option value="">Appel répondu directement</option>
               {actifs(boites).map((b) => <option key={b.id} value={b.id}>{b.nom}</option>)}
             </select>
           </Champ>

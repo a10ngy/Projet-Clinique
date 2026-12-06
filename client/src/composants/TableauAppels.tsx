@@ -9,7 +9,7 @@ const COLONNES = [
   { cle: null, libelle: 'Téléphone' },
   { cle: 'recu_le', libelle: 'Reçu le' },
   { cle: null, libelle: 'Motif' },
-  { cle: null, libelle: 'Boîte' },
+  { cle: null, libelle: 'Bureau' },
   { cle: 'responsable', libelle: 'Responsable' },
   { cle: 'statut', libelle: 'Statut' },
   { cle: 'modifie_le', libelle: 'Modifié le' },
@@ -62,8 +62,8 @@ export function TableauAppels({ donnees, tri, ordre, onTri, onPage }: Props) {
                 </td>
                 <td data-etiquette="Téléphone" className="sans-retour">{formaterTelephone(a.telephone)}</td>
                 <td data-etiquette="Reçu le" className="sans-retour">{formaterDateCourte(a.recu_le)}</td>
-                <td data-etiquette="Motif" className="sans-retour">{a.categorie ?? '—'}</td>
-                <td data-etiquette="Boîte" className="sans-retour">{a.boite_vocale ?? 'Répondu'}</td>
+                <td data-etiquette="Motif">{a.categorie ?? '—'}</td>
+                <td data-etiquette="Bureau">{a.boite_vocale ?? 'Répondu'}</td>
                 <td data-etiquette="Responsable">{a.responsable ?? <span className="discret">Non attribué</span>}</td>
                 <td data-etiquette="Statut">
                   <BadgeStatut libelle={a.statut} couleur={a.statut_couleur} />

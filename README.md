@@ -34,7 +34,7 @@ MySQL doit être démarré. Ensuite :
 npm run bd:init
 ```
 
-Le script crée la base `clinique_appels_dev`, ses 10 tables, les statuts, les motifs, les 4 boîtes vocales, 5 comptes fictifs et 24 appels fictifs. Il **efface** la base indiquée dans `.env` à chaque exécution, et refuse de tourner si le nom ne finit pas par `_dev` ou `_test`.
+Le script crée la base `clinique_appels_dev`, ses 10 tables, les statuts, les motifs, les 6 bureaux qui prennent des appels, 6 comptes fictifs et 24 appels fictifs. Il **efface** la base indiquée dans `.env` à chaque exécution, et refuse de tourner si le nom ne finit pas par `_dev` ou `_test`.
 
 ## 3. Lancer l'application
 
@@ -63,11 +63,25 @@ Le mot de passe de tous les comptes est `Clinique2026!` (modifiable avec `MOT_DE
 
 | Courriel | Rôle |
 | --- | --- |
-| admin@clinique.test | Administrateur |
-| reception@clinique.test | Réceptionniste |
+| admin@clinique.test | Direction (administration) |
+| reception@clinique.test | Réception / Accueil |
+| coordination@clinique.test | Infirmière coordonnatrice |
 | equipe@clinique.test | Membre de l'équipe |
-| infirmiere@clinique.test | Infirmière |
+| infirmiere@clinique.test | Infirmière d'accueil |
 | maxime@clinique.test | Membre de l'équipe |
+
+### Rôles et bureaux (validés par la clinique)
+
+Les **rôles** déterminent les permissions :
+
+| Rôle | Peut faire |
+| --- | --- |
+| Direction (administration) | Tout : appels, employés, statuts et motifs, journal des accès |
+| Réception / Accueil | Modifier, attribuer et archiver tous les appels |
+| Infirmière coordonnatrice | Mêmes droits que la réception, pour coordonner les suivis |
+| Infirmière d'accueil, Membre de l'équipe | Modifier ses propres suivis et les appels non attribués |
+
+Les **bureaux** qui prennent des appels, chacun avec sa boîte vocale : Directrice, Infirmière coordonnatrice, Réception, Bureau Accueil, Bureau Infirmière Accueil (1) et Bureau Infirmière Accueil (2). Chaque appel laissé dans une boîte vocale indique son bureau ; un appel répondu directement n'en a pas.
 
 ## 5. Vérifier chaque étape
 
@@ -87,7 +101,7 @@ Le mot de passe de tous les comptes est `Clinique2026!` (modifiable avec `MOT_DE
 
 ```bash
 cd serveur
-npm test             # 12 tests : permissions, validation, filtres, historique (sans MySQL)
+npm test             # 14 tests : permissions, validation, filtres, historique (sans MySQL)
 
 cd ../client
 npm run verifier     # vérification des types TypeScript

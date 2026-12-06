@@ -1,5 +1,5 @@
 // Les noms suivent les colonnes MySQL renvoyées par l'API
-export type Role = 'admin' | 'reception' | 'equipe' | 'infirmiere';
+export type Role = 'admin' | 'reception' | 'coordination' | 'equipe' | 'infirmiere';
 export type Groupe = 'en_attente' | 'rappel' | 'en_cours' | 'termine';
 export type Langue = 'fr' | 'en' | 'es' | 'autre';
 

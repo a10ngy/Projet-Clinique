@@ -1174,6 +1174,15 @@ input[type="search"]::-webkit-search-cancel-button {
   color: var(--accent);
 }
 
+/* Les statuts longs (« Transféré à un autre membre de l'équipe ») passent à la ligne dans le tableau */
+.tableau .badge {
+  white-space: normal;
+}
+
+.tableau .badge::before {
+  flex-shrink: 0;
+}
+
 .tri {
   display: inline-flex;
   align-items: center;
@@ -2026,6 +2035,28 @@ input[type="search"]::-webkit-search-cancel-button {
 @media (min-width: 1280px) {
   .cartes {
     grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Portables (13-14 po) : tableau plus compact pour garder les 8 colonnes visibles */
+@media (min-width: 641px) and (max-width: 1400px) {
+  .tableau th,
+  .tableau td {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .tableau th:first-child,
+  .tableau td:first-child {
+    padding-left: 0.85rem;
+  }
+
+  .tableau th:last-child,
+  .tableau td:last-child {
+    padding-right: 0.85rem;
+  }
+
+  .tableau th {
+    letter-spacing: 0.04em;
   }
 }
 

@@ -34,3 +34,12 @@ test('dates converties en UTC pour MySQL', () => {
 test('les caractères spéciaux de LIKE sont neutralisés', () => {
   assert.equal(echapperLike('50%_test'), '50\\%\\_test');
 });
+
+test('l’infirmière coordonnatrice coordonne tous les appels, sans administrer', () => {
+  const coordonnatrice = { id: 6, role: 'coordination' };
+  assert.equal(peutModifierAppel(coordonnatrice, { responsable_id: 4 }), true);
+  assert.equal(peut('coordination', 'appels:archiver'), true);
+  assert.equal(peut('coordination', 'utilisateurs:gerer'), false);
+  assert.equal(peut('coordination', 'parametres:gerer'), false);
+  assert.equal(peut('coordination', 'journal:voir'), false);
+});

@@ -119,7 +119,7 @@ export function Appels({ mesSuivis = false }: { mesSuivis?: boolean }) {
               </select>
             </Champ>
           )}
-          <Champ etiquette="Boîte vocale">
+          <Champ etiquette="Bureau">
             <select {...valeur('boite')}>
               <option value="">Toutes</option>
               {boites.map((b) => <option key={b.id} value={b.id}>{b.nom}</option>)}

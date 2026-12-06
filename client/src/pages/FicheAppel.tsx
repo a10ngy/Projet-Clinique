@@ -141,7 +141,7 @@ export function FicheAppel({ id }: { id: number }) {
           <dl className="details">
             <dt>Motif</dt><dd>{fiche.categorie ?? '—'}</dd>
             <dt>Langue</dt><dd>{LANGUES[fiche.langue]}</dd>
-            <dt>Boîte vocale</dt><dd>{fiche.boite_vocale ?? 'Appel répondu'}</dd>
+            <dt>Bureau (boîte vocale)</dt><dd>{fiche.boite_vocale ?? 'Appel répondu directement'}</dd>
             <dt>Reçu par</dt><dd>{fiche.recu_par ?? '—'}</dd>
             <dt>Dernière modification</dt><dd>{formaterDate(fiche.modifie_le)}{fiche.modifie_par && ` par ${fiche.modifie_par}`}</dd>
           </dl>

@@ -6,7 +6,7 @@ import { useTempsReel } from '../temps-reel';
 const VIDE: References = { statuts: [], categories: [], boites: [], roles: [], employes: [] };
 const Contexte = createContext<References & { recharger: () => void }>({ ...VIDE, recharger: () => {} });
 
-// Statuts, motifs, boîtes vocales et employés : chargés une fois, rechargés si l'administration les modifie
+// Statuts, motifs, bureaux (boîtes vocales) et employés : chargés une fois, rechargés si l'administration les modifie
 export function ReferencesProvider({ children }: { children: ReactNode }) {
   const [references, setReferences] = useState<References>(VIDE);
   const recharger = () => {

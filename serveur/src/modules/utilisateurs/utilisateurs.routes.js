@@ -10,7 +10,7 @@ import { journaliser } from '../journal/journal.js';
 // Toutes ces routes sont réservées à l'administration (vérifié dans app.js)
 export const routeurUtilisateurs = Router();
 
-const ROLES = ['admin', 'reception', 'equipe', 'infirmiere'];
+const ROLES = ['admin', 'reception', 'coordination', 'equipe', 'infirmiere'];
 const schemaCreation = z.object({
   nom_complet: z.string({ message: 'Nom requis' }).trim().min(2, 'Nom requis').max(120),
   courriel: z.string({ message: 'Courriel requis' }).trim().toLowerCase().email('Courriel invalide').max(190),
