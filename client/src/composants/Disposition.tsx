@@ -21,6 +21,10 @@ const MENU: { titre: string; liens: EntreeMenu[] }[] = [
     ],
   },
   {
+    titre: 'Tests',
+    liens: [{ vers: '/centre-audio', libelle: 'Centre de test audio', icone: 'micro', permission: 'audio:importer' }],
+  },
+  {
     titre: 'Administration',
     liens: [
       { vers: '/admin/employes', libelle: 'Employés', icone: 'equipe', permission: 'utilisateurs:gerer' },

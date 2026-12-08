@@ -5,13 +5,13 @@ import { erreurHttp } from '../../utils/http.js';
 import { calculerChangements, construireFiltres, statutChange } from './appels.requetes.js';
 
 const SELECT_APPEL = `
-  SELECT a.id, a.nom_appelant, a.telephone, a.recu_le, a.description, a.langue, a.consigne_confidentialite,
+  SELECT a.id, a.nom_appelant, a.telephone, a.recu_le, a.description, a.langue, a.direction, a.consigne_confidentialite,
          a.categorie_id, c.libelle AS categorie, a.boite_vocale_id, b.nom AS boite_vocale,
          a.recu_par_id, rp.nom_complet AS recu_par, a.responsable_id, r.nom_complet AS responsable,
          a.statut_id, s.libelle AS statut, s.couleur AS statut_couleur, s.groupe AS statut_groupe,
          a.rappel_par_id, rap.nom_complet AS rappel_par, a.rappel_depuis, a.archive_le, a.version,
          a.cree_le, a.modifie_le, mp.nom_complet AS modifie_par,
-         a.fournisseur_externe, a.transcription, a.statut_transcription, a.resume_ia, a.langue_detectee
+         a.fournisseur_externe, a.transcription, a.resume_ia, a.langue_detectee
   FROM appels a
   JOIN statuts s ON s.id = a.statut_id
   LEFT JOIN categories c ON c.id = a.categorie_id
@@ -21,7 +21,7 @@ const SELECT_APPEL = `
   LEFT JOIN utilisateurs rap ON rap.id = a.rappel_par_id
   LEFT JOIN utilisateurs mp ON mp.id = a.modifie_par_id`;
 
-const CHAMPS_MODIFIABLES = ['nom_appelant', 'telephone', 'recu_le', 'categorie_id', 'description', 'langue',
+const CHAMPS_MODIFIABLES = ['nom_appelant', 'telephone', 'recu_le', 'categorie_id', 'description', 'langue', 'direction',
   'consigne_confidentialite', 'boite_vocale_id', 'recu_par_id', 'responsable_id', 'statut_id'];
 
 export async function listerAppels(filtres, utilisateurId) {
@@ -39,18 +39,22 @@ export async function chargerAppel(id) {
   return appel;
 }
 
-// Fiche complète : l'appel, ses notes, ses actions de suivi et son historique
+// Fiche complète : l'appel, ses notes, ses actions de suivi, son historique et son audio éventuel
 export async function obtenirFiche(id) {
   const appel = await chargerAppel(id);
-  const [[notes], [suivis], [historique]] = await Promise.all([
+  const [[notes], [suivis], [historique], [[enregistrement]]] = await Promise.all([
     bd.query(`SELECT n.id, n.type, n.contenu, n.cree_le, u.nom_complet AS auteur
               FROM notes_appel n JOIN utilisateurs u ON u.id = n.auteur_id WHERE n.appel_id = ? ORDER BY n.id DESC`, [id]),
     bd.query(`SELECT su.id, su.action, su.details, su.prochain_rappel_le, su.cree_le, u.nom_complet AS auteur
               FROM suivis su JOIN utilisateurs u ON u.id = su.utilisateur_id WHERE su.appel_id = ? ORDER BY su.id DESC`, [id]),
     bd.query(`SELECT h.id, h.champ, h.ancienne_valeur, h.nouvelle_valeur, h.cree_le, u.nom_complet AS auteur
               FROM historique_appels h LEFT JOIN utilisateurs u ON u.id = h.utilisateur_id WHERE h.appel_id = ? ORDER BY h.id DESC`, [id]),
+    bd.query(`SELECT id, source, format, taille_octets, duree_secondes, statut, erreur, fournisseur_transcription,
+                     transcription_simulee, analyse_ia, cree_le
+              FROM enregistrements_audio WHERE appel_id = ?`, [id]),
   ]);
-  return { ...appel, notes, suivis, historique };
+  if (enregistrement && typeof enregistrement.analyse_ia === 'string') enregistrement.analyse_ia = JSON.parse(enregistrement.analyse_ia); // MariaDB
+  return { ...appel, notes, suivis, historique, enregistrement: enregistrement ?? null };
 }
 
 async function ajouterHistorique(appelId, utilisateurId, changements) {

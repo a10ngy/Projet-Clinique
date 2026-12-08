@@ -97,11 +97,23 @@ Les **bureaux** qui prennent des appels, chacun avec sa boîte vocale : Directri
 
 **Administration** (compte admin). Ajoute un employé, désactive-le (sa session est coupée aussitôt), ajoute un statut, puis consulte le journal des accès.
 
+## 6. Centre de test audio
+
+Accessible dans le menu « Tests » pour la Direction, la réception et la coordination. On y importe l'enregistrement d'un appel (M4A, MP3, WAV, AAC ou MP4 audio, 25 Mo par défaut) : le serveur vérifie le vrai format du fichier (pas seulement son nom), refuse un fichier déjà importé (empreinte SHA-256), le range sous un nom aléatoire dans `serveur/stockage/audio/` (privé, jamais sur GitHub), crée l'appel, puis lance en arrière-plan la transcription et l'analyse IA. Les statuts s'affichent en direct, et la fiche de l'appel montre le lecteur audio, la transcription et les suggestions de l'IA, que l'on peut appliquer (motif, langue) d'un clic.
+
+**Après avoir récupéré cette version, relance `npm run bd:init`** : la base gagne la table `enregistrements_audio`, et le téléphone devient facultatif. Cette commande efface la base de développement.
+
+**Modes.** Par défaut, `TRANSCRIPTION_FOURNISSEUR=simule` et `IA_FOURNISSEUR=simule` : aucun service externe n'est appelé, et les résultats sont marqués « Simulé » partout. Pour un vrai test, mets `openai` dans ces deux variables et ta clé dans `OPENAI_CLE_API` (voir `.env.exemple`). L'audio et le texte partent alors chez OpenAI, hors du Québec : **appels fictifs seulement**.
+
+**Depuis l'iPhone.** Enregistre un appel fictif avec l'enregistrement natif d'iOS (les participants sont prévenus automatiquement), puis exporte l'audio depuis Notes vers Fichiers. Pour importer directement depuis le téléphone, lance le client avec `npm run dev -- --host`, puis ouvre sur l'iPhone, branché au même Wi-Fi, l'adresse « Network » affichée par Vite (ex. `http://192.168.1.20:5173`). Sinon, transfère le fichier sur l'ordinateur et glisse-le dans la zone d'import.
+
+**Supprimer une donnée de test** : bouton corbeille (Direction seulement). Supprime l'appel, ses notes, l'audio et la transcription, et l'inscrit dans le journal des accès.
+
 ## Tests automatiques
 
 ```bash
 cd serveur
-npm test             # 14 tests : permissions, validation, filtres, historique (sans MySQL)
+npm test             # 19 tests : permissions, validation, filtres, historique, formats audio (sans MySQL)
 
 cd ../client
 npm run verifier     # vérification des types TypeScript
@@ -120,13 +132,14 @@ serveur/
   src/securite/permissions.js    qui peut faire quoi
   src/modules/                   auth, appels, references, tableau-de-bord, utilisateurs, journal
   src/temps-reel/socket.js       événements Socket.IO
-  src/integrations/              réservé à ComUnik, aux transcriptions et à l'IA (phase 2)
+  src/modules/audio/             Centre de test audio : réception, stockage privé, traitement en arrière-plan
+  src/integrations/              transcription et IA (simulées ou réelles), future source ComUnik
   test/                          tests automatiques
 client/
   src/api/                       appels à l'API et types TypeScript
   src/contexte/                  utilisateur connecté, listes de référence
   src/composants/                menu, tableau des appels, formulaire, fenêtre modale
-  src/pages/                     tableau de bord, appels, fiche, administration
+  src/pages/                     tableau de bord, appels, fiche, Centre de test audio, administration
   src/routeur.tsx                navigation entre les pages (sans dépendance)
   src/temps-reel.ts              connexion Socket.IO
   src/styles/global.css          apparence

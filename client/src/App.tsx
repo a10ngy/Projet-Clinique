@@ -4,6 +4,7 @@ import { Alerte } from './composants/Interface';
 import { useAuth } from './contexte/Authentification';
 import { ReferencesProvider } from './contexte/References';
 import { Appels } from './pages/Appels';
+import { CentreAudio } from './pages/CentreAudio';
 import { Connexion } from './pages/Connexion';
 import { FicheAppel } from './pages/FicheAppel';
 import { TableauDeBord } from './pages/TableauDeBord';
@@ -23,6 +24,7 @@ const PAGES: Page[] = [
   { chemin: '/appels', afficher: () => <Appels /> },
   { chemin: '/appels/:id', afficher: (p) => <FicheAppel key={p.id} id={Number(p.id)} /> },
   { chemin: '/mes-suivis', afficher: () => <Appels key="mes-suivis" mesSuivis /> },
+  { chemin: '/centre-audio', afficher: () => <CentreAudio />, permission: 'audio:importer' },
   { chemin: '/admin/employes', afficher: () => <Employes />, permission: 'utilisateurs:gerer' },
   { chemin: '/admin/parametres', afficher: () => <Parametres />, permission: 'parametres:gerer' },
   { chemin: '/admin/journal', afficher: () => <Journal />, permission: 'journal:voir' },

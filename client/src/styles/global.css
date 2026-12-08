@@ -754,7 +754,8 @@ a:hover {
 }
 
 .pastille-rappel,
-.pastille-confidentiel {
+.pastille-confidentiel,
+.pastille-simulee {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -2385,4 +2386,181 @@ input[type="search"]::-webkit-search-cancel-button {
   .activite-texte {
     flex-direction: column;
   }
+}
+
+/* ---------- Centre de test audio ---------- */
+.pastille-simulee {
+  background: var(--attention-pale);
+  color: var(--attention);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.centre-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.centre-audio > h2 {
+  margin-bottom: 0;
+}
+
+.centre-audio .case {
+  align-items: flex-start;
+}
+
+.centre-audio .case input {
+  margin-top: 0.25rem;
+}
+
+.centre-audio > .bouton {
+  align-self: flex-start;
+}
+
+.zone-depot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.4rem 1.5rem;
+  border: 2px dashed var(--bordure-forte);
+  border-radius: var(--rayon-l);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color var(--duree) var(--courbe), background var(--duree) var(--courbe);
+}
+
+.zone-depot:hover,
+.zone-depot:focus-within,
+.zone-depot-survol {
+  border-color: var(--accent);
+  background: var(--accent-pale);
+}
+
+.zone-depot-erreur {
+  border-color: var(--erreur);
+}
+
+/* Le vrai champ fichier couvre toute la zone : clic, clavier et lecteurs d'écran fonctionnent */
+.zone-depot input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.zone-depot-icone {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--rayon);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--ombre-1);
+}
+
+.zone-depot-fichier {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.zone-depot-aide {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.progression-import {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.progression-texte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 500;
+}
+
+.progression-import progress {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fond-2);
+  accent-color: var(--accent);
+}
+
+.progression-import progress::-webkit-progress-bar {
+  background: var(--fond-2);
+}
+
+.progression-import progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.panneau-audio {
+  margin-bottom: 1.25rem;
+}
+
+.lecteur-audio {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.4rem;
+}
+
+.statut-direct {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--texte-2);
+  font-weight: 500;
+}
+
+.audio-colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.transcription {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--surface-2);
+}
+
+.suggestions-ia h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.suggestions-ia dd .bouton {
+  margin-left: 0.6rem;
+}
+
+.suggestions-ia h4 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.9rem;
+}
+
+.liste-ia {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--texte-2);
+  font-size: 0.92rem;
 }

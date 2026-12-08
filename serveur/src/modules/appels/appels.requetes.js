@@ -55,6 +55,7 @@ const CHAMPS_HISTORIQUE = [
   ['recu_le', 'Date de l’appel'],
   ['categorie', 'Motif'],
   ['langue', 'Langue'],
+  ['direction', 'Direction'],
   ['boite_vocale', 'Bureau (boîte vocale)'],
   ['recu_par', 'Reçu par'],
   ['responsable', 'Responsable'],

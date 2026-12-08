@@ -24,7 +24,7 @@ await connexion.query(`USE \`${nomBd}\``);
 await connexion.query("SET time_zone = '+00:00'");
 
 // Les tables « enfants » d'abord, à cause des clés étrangères
-const tables = ['journal_acces', 'historique_appels', 'suivis', 'notes_appel', 'appels', 'categories', 'statuts', 'boites_vocales', 'utilisateurs', 'roles', 'sessions'];
+const tables = ['journal_acces', 'historique_appels', 'suivis', 'notes_appel', 'enregistrements_audio', 'appels', 'categories', 'statuts', 'boites_vocales', 'utilisateurs', 'roles', 'sessions'];
 for (const table of tables) await connexion.query(`DROP TABLE IF EXISTS \`${table}\``);
 await connexion.query(await readFile(new URL('../sql/schema.sql', import.meta.url), 'utf8'));
 

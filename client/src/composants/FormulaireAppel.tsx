@@ -48,7 +48,7 @@ export function FormulaireAppel({ appel, onEnregistre, onFermer }: Props) {
   function verifier() {
     const trouvees: Record<string, string> = {};
     const n = chiffres(champs.telephone);
-    if (!(n.length === 10 || (n.length === 11 && n.startsWith('1')))) trouvees.telephone = 'Numéro invalide : 10 chiffres requis';
+    if (n && !(n.length === 10 || (n.length === 11 && n.startsWith('1')))) trouvees.telephone = 'Numéro invalide : 10 chiffres requis';
     if (!champs.recu_le) trouvees.recu_le = 'Date et heure requises';
     else if (new Date(champs.recu_le).getTime() > Date.now() + 5 * 60_000) trouvees.recu_le = 'La date ne peut pas être dans le futur';
     if (!champs.statut_id) trouvees.statut_id = 'Statut requis';
@@ -63,7 +63,7 @@ export function FormulaireAppel({ appel, onEnregistre, onFermer }: Props) {
 
     const corps = {
       nom_appelant: champs.nom_appelant || null,
-      telephone: champs.telephone,
+      telephone: champs.telephone || null,
       recu_le: versIso(champs.recu_le),
       langue: champs.langue,
       categorie_id: nombreOuNull(champs.categorie_id),
@@ -108,8 +108,8 @@ export function FormulaireAppel({ appel, onEnregistre, onFermer }: Props) {
           <Champ etiquette="Nom de la personne" erreur={erreurs.nom_appelant}>
             <input value={champs.nom_appelant} onChange={modifier('nom_appelant')} maxLength={120} autoComplete="off" />
           </Champ>
-          <Champ etiquette="Téléphone *" erreur={erreurs.telephone}>
-            <input value={champs.telephone} onChange={modifier('telephone')} inputMode="tel" placeholder="819 555-0142" required />
+          <Champ etiquette="Téléphone" erreur={erreurs.telephone}>
+            <input value={champs.telephone} onChange={modifier('telephone')} inputMode="tel" placeholder="819 555-0142" />
           </Champ>
           <Champ etiquette="Date et heure de l’appel *" erreur={erreurs.recu_le}>
             <input type="datetime-local" value={champs.recu_le} onChange={modifier('recu_le')} required />
