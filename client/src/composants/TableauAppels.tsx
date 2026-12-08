@@ -60,7 +60,7 @@ export function TableauAppels({ donnees, tri, ordre, onTri, onPage }: Props) {
                   <Lien vers={`/appels/${a.id}`}>{a.nom_appelant ?? 'Nom inconnu'}</Lien>
                   {a.consigne_confidentialite && <span className="pastille-confidentiel" title={a.consigne_confidentialite}><Icone nom="bouclier" taille={11} />Confidentiel</span>}
                 </td>
-                <td data-etiquette="Téléphone" className="sans-retour">{formaterTelephone(a.telephone)}</td>
+                <td data-etiquette="Téléphone" className="sans-retour">{formaterTelephone(a.telephone) || '—'}</td>
                 <td data-etiquette="Reçu le" className="sans-retour">{formaterDateCourte(a.recu_le)}</td>
                 <td data-etiquette="Motif">{a.categorie ?? '—'}</td>
                 <td data-etiquette="Bureau">{a.boite_vocale ?? 'Répondu'}</td>

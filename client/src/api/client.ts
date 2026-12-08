@@ -35,3 +35,33 @@ export function versRequete(parametres: Record<string, string | number | undefin
   const texte = p.toString();
   return texte ? `?${texte}` : '';
 }
+
+// Envoi d'un fichier audio avec progression et annulation (fetch ne donne pas la progression d'envoi).
+// Le fichier part seul dans le corps ; les informations de l'appel voyagent dans un en-tête.
+export function envoyerAudio<T>(fichier: File, infos: Record<string, unknown>, onProgression: (pourcentage: number) => void) {
+  const requete = new XMLHttpRequest();
+  const promesse = new Promise<T>((resoudre, rejeter) => {
+    requete.open('POST', '/api/audio');
+    requete.setRequestHeader('Content-Type', 'application/octet-stream');
+    requete.setRequestHeader('X-Infos-Appel', encodeURIComponent(JSON.stringify(infos)));
+    requete.upload.onprogress = (e) => e.lengthComputable && onProgression(Math.round((e.loaded / e.total) * 100));
+    requete.onload = () => {
+      let donnees: Record<string, unknown> = {};
+      try {
+        donnees = JSON.parse(requete.responseText);
+      } catch { /* réponse vide */ }
+      if (requete.status === 401) window.dispatchEvent(new Event('session-expiree'));
+      if (requete.status >= 200 && requete.status < 300) return resoudre(donnees as T);
+      rejeter(new ErreurApi(
+        (donnees.erreur as string) ?? `Le serveur ne répond pas (${requete.status})`,
+        requete.status,
+        donnees.champs as Record<string, string>,
+        donnees.details as Record<string, unknown>,
+      ));
+    };
+    requete.onerror = () => rejeter(new ErreurApi('Connexion au serveur perdue pendant l’envoi', 0));
+    requete.onabort = () => rejeter(new ErreurApi('Import annulé', 0));
+    requete.send(fichier);
+  });
+  return { promesse, annuler: () => requete.abort() };
+}

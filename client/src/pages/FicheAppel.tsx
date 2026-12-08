@@ -4,11 +4,12 @@ import type { FicheAppel as Fiche } from '../api/types';
 import { FormulaireAppel } from '../composants/FormulaireAppel';
 import { Avatar, Icone } from '../composants/Icones';
 import { Alerte, BadgeStatut, Champ, EtatVide } from '../composants/Interface';
+import { PanneauAudio } from '../composants/PanneauAudio';
 import { useAuth } from '../contexte/Authentification';
 import { useReferences } from '../contexte/References';
 import { Lien } from '../routeur';
 import { useTempsReel } from '../temps-reel';
-import { ACTIONS_SUIVI, formaterDate, formaterTelephone, LANGUES, peutModifierAppel, versIso } from '../utils/format';
+import { ACTIONS_SUIVI, DIRECTIONS, formaterDate, formaterTelephone, LANGUES, peutModifierAppel, versIso } from '../utils/format';
 
 // Rend lisibles les valeurs de l'historique (dates UTC, numéros, codes de langue)
 function lisible(champ: string, valeur: string | null) {
@@ -101,7 +102,11 @@ export function FicheAppel({ id }: { id: number }) {
             <span className="surtitre">Appel n° {fiche.id}</span>
             <h1>{fiche.nom_appelant ?? 'Nom inconnu'}</h1>
             <p className="sous-titre fiche-meta">
-              <a href={`tel:${fiche.telephone}`} className="fiche-telephone"><Icone nom="telephone" taille={14} />{formaterTelephone(fiche.telephone)}</a>
+              {fiche.telephone ? (
+                <a href={`tel:${fiche.telephone}`} className="fiche-telephone"><Icone nom="telephone" taille={14} />{formaterTelephone(fiche.telephone)}</a>
+              ) : (
+                <span><Icone nom="telephone" taille={14} />Numéro inconnu</span>
+              )}
               <span><Icone nom="horloge" taille={14} />reçu le {formaterDate(fiche.recu_le)}</span>
               <BadgeStatut libelle={fiche.statut} couleur={fiche.statut_couleur} />
             </p>
@@ -135,12 +140,19 @@ export function FicheAppel({ id }: { id: number }) {
       )}
       {fiche.archive_le && <Alerte type="info">Appel archivé le {formaterDate(fiche.archive_le)}.</Alerte>}
 
+      <PanneauAudio
+        fiche={fiche}
+        modifiable={modifiable && !fiche.archive_le}
+        onAppliquer={(champs) => agir(() => api(`/appels/${id}`, 'PATCH', { ...champs, version: fiche.version }))}
+      />
+
       <div className="fiche-grille">
         <section className="panneau">
           <h2>Informations</h2>
           <dl className="details">
             <dt>Motif</dt><dd>{fiche.categorie ?? '—'}</dd>
             <dt>Langue</dt><dd>{LANGUES[fiche.langue]}</dd>
+            {fiche.direction && <><dt>Direction</dt><dd>{DIRECTIONS[fiche.direction]}</dd></>}
             <dt>Bureau (boîte vocale)</dt><dd>{fiche.boite_vocale ?? 'Appel répondu directement'}</dd>
             <dt>Reçu par</dt><dd>{fiche.recu_par ?? '—'}</dd>
             <dt>Dernière modification</dt><dd>{formaterDate(fiche.modifie_le)}{fiche.modifie_par && ` par ${fiche.modifie_par}`}</dd>

@@ -69,3 +69,37 @@ export const GROUPES: Record<string, string> = {
   en_cours: 'En cours',
   termine: 'Terminé',
 };
+
+export const DIRECTIONS: Record<string, string> = {
+  entrant: 'Entrant',
+  sortant: 'Sortant',
+};
+
+// Statuts du traitement audio, en mots simples
+export const STATUTS_AUDIO: Record<string, string> = {
+  recu: 'Audio reçu',
+  attente_transcription: 'En attente de transcription',
+  transcription: 'Transcription en cours',
+  analyse: 'Analyse IA en cours',
+  termine: 'Terminé',
+  erreur: 'Erreur de traitement',
+};
+
+export const COULEURS_STATUT_AUDIO: Record<string, string> = {
+  recu: '#64748b',
+  attente_transcription: '#64748b',
+  transcription: '#2563eb',
+  analyse: '#7c3aed',
+  termine: '#16a34a',
+  erreur: '#b3261e',
+};
+
+export function formaterTaille(octets: number) {
+  return octets < 1024 * 1024 ? `${Math.max(1, Math.round(octets / 1024))} Ko` : `${(octets / 1024 / 1024).toFixed(1)} Mo`;
+}
+
+export function formaterDuree(secondes?: number | string | null) {
+  if (secondes == null || secondes === '') return '—';
+  const s = Math.round(Number(secondes));
+  return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+}

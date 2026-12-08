@@ -6,6 +6,7 @@ import { exigerConnexion, exigerPermission } from './middlewares/authentificatio
 import { gestionErreurs, routeIntrouvable } from './middlewares/erreurs.js';
 import { routeurAuth } from './modules/auth/auth.routes.js';
 import { routeurAppels } from './modules/appels/appels.routes.js';
+import { routeurAudio } from './modules/audio/audio.routes.js';
 import { routeurReferences } from './modules/references/references.routes.js';
 import { routeurTableauDeBord } from './modules/tableau-de-bord/tableau-de-bord.routes.js';
 import { routeurUtilisateurs } from './modules/utilisateurs/utilisateurs.routes.js';
@@ -28,6 +29,7 @@ export function creerApp() {
   // Tout le reste exige une session valide
   app.use('/api/references', exigerConnexion, routeurReferences);
   app.use('/api/appels', exigerConnexion, routeurAppels);
+  app.use('/api/audio', exigerConnexion, routeurAudio); // Centre de test audio
   app.use('/api/tableau-de-bord', exigerConnexion, routeurTableauDeBord);
   app.use('/api/utilisateurs', exigerConnexion, exigerPermission('utilisateurs:gerer'), routeurUtilisateurs);
   app.use('/api/journal', exigerConnexion, routeurJournal);

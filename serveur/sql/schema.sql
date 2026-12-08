@@ -52,11 +52,12 @@ CREATE TABLE categories (
 CREATE TABLE appels (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nom_appelant VARCHAR(120) NULL,
-  telephone VARCHAR(20) NOT NULL,                 -- format E.164 : +18195550142
+  telephone VARCHAR(20) NULL,                     -- format E.164 : +18195550142 (facultatif : peut être inconnu)
   recu_le DATETIME NOT NULL,
   categorie_id SMALLINT UNSIGNED NULL,
   description TEXT NULL,
   langue ENUM('fr', 'en', 'es', 'autre') NOT NULL DEFAULT 'fr',
+  direction ENUM('entrant', 'sortant') NULL,
   consigne_confidentialite VARCHAR(255) NULL,     -- ex. « ne pas laisser de message »
   boite_vocale_id TINYINT UNSIGNED NULL,          -- vide si l'appel a été répondu
   recu_par_id INT UNSIGNED NULL,
@@ -70,12 +71,11 @@ CREATE TABLE appels (
   modifie_par_id INT UNSIGNED NULL,
   cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modifie_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  -- Future intégration téléphonique et IA : facultatif, rien n'est branché pour l'instant
+  -- Source externe (import iPhone, plus tard ComUnik) et résultats du traitement audio.
+  -- Le fichier et l'état du traitement sont dans « enregistrements_audio ».
   fournisseur_externe VARCHAR(40) NULL,
   id_appel_externe VARCHAR(191) NULL,
-  chemin_audio VARCHAR(255) NULL,
-  transcription TEXT NULL,
-  statut_transcription ENUM('aucune', 'en_attente', 'terminee', 'erreur') NULL,
+  transcription MEDIUMTEXT NULL,
   resume_ia TEXT NULL,
   langue_detectee VARCHAR(20) NULL,
   UNIQUE KEY uq_appels_externe (fournisseur_externe, id_appel_externe),
@@ -91,6 +91,32 @@ CREATE TABLE appels (
   CONSTRAINT fk_appels_rappel_par FOREIGN KEY (rappel_par_id) REFERENCES utilisateurs (id),
   CONSTRAINT fk_appels_cree_par FOREIGN KEY (cree_par_id) REFERENCES utilisateurs (id),
   CONSTRAINT fk_appels_modifie_par FOREIGN KEY (modifie_par_id) REFERENCES utilisateurs (id)
+);
+
+-- Un fichier audio par appel, quelle que soit sa source (import iPhone, plus tard ComUnik).
+-- Le nom d'origine du fichier n'est jamais gardé : il peut contenir un nom de personne.
+CREATE TABLE enregistrements_audio (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  appel_id INT UNSIGNED NOT NULL UNIQUE,
+  source VARCHAR(40) NOT NULL,                    -- ex. « iphone_import_manuel »
+  fichier VARCHAR(80) NOT NULL,                   -- nom aléatoire dans le dossier privé
+  format VARCHAR(10) NOT NULL,                    -- m4a, mp3, wav, aac… (détecté par le serveur)
+  type_mime VARCHAR(40) NOT NULL,
+  taille_octets INT UNSIGNED NOT NULL,
+  duree_secondes DECIMAL(8, 1) NULL,              -- lue par le navigateur, donc indicative
+  empreinte_sha256 CHAR(64) NOT NULL UNIQUE,      -- empêche d'importer deux fois le même fichier
+  test_autorise BOOLEAN NOT NULL,                 -- « appel fictif ou autorisé pour le test » coché
+  statut ENUM('recu', 'attente_transcription', 'transcription', 'analyse', 'termine', 'erreur') NOT NULL DEFAULT 'recu',
+  erreur VARCHAR(255) NULL,
+  fournisseur_transcription VARCHAR(60) NULL,
+  transcription_simulee BOOLEAN NULL,
+  analyse_ia JSON NULL,                           -- suggestions de l'IA, à valider par une employée
+  importe_par_id INT UNSIGNED NULL,
+  cree_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modifie_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_audio_statut (statut),
+  CONSTRAINT fk_audio_appel FOREIGN KEY (appel_id) REFERENCES appels (id),
+  CONSTRAINT fk_audio_importe_par FOREIGN KEY (importe_par_id) REFERENCES utilisateurs (id)
 );
 
 CREATE TABLE notes_appel (

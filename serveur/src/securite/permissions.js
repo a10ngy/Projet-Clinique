@@ -2,10 +2,11 @@
 const COMMUNES = ['appels:voir', 'appels:creer', 'appels:commenter'];
 
 export const PERMISSIONS_PAR_ROLE = {
-  admin: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver', 'parametres:gerer', 'utilisateurs:gerer', 'journal:voir'],
-  reception: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver'],
+  // audio:importer = Centre de test audio ; audio:supprimer = effacer une donnée de test (Direction seulement)
+  admin: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver', 'parametres:gerer', 'utilisateurs:gerer', 'journal:voir', 'audio:importer', 'audio:supprimer'],
+  reception: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver', 'audio:importer'],
   // Coordonne les suivis : mêmes droits que la réception, sans l'administration
-  coordination: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver'],
+  coordination: [...COMMUNES, 'appels:modifier_tous', 'appels:archiver', 'audio:importer'],
   equipe: [...COMMUNES, 'appels:modifier_siens'],
   infirmiere: [...COMMUNES, 'appels:modifier_siens'],
 };

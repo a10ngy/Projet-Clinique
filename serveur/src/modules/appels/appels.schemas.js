@@ -7,20 +7,24 @@ const texteFacultatif = (max) => z.string().trim().max(max, `${max} caractères 
 const dateIso = z.string().datetime({ offset: true, message: 'Date et heure invalides' });
 
 export const LANGUES = ['fr', 'en', 'es', 'autre'];
+export const DIRECTIONS = ['entrant', 'sortant'];
 export const ACTIONS_SUIVI = ['rappel_en_cours', 'message_laisse', 'aucune_reponse', 'cliente_rejointe', 'rappel_prevu', 'transfere', 'autre'];
 
 export const schemaAppel = z.object({
   nom_appelant: texteFacultatif(120),
+  // Facultatif (un enregistrement importé peut ne pas avoir de numéro), mais valide s'il est donné
   telephone: z
-    .string({ message: 'Numéro requis' })
-    .transform(normaliserTelephone)
-    .refine((v) => v !== null, 'Numéro invalide : 10 chiffres requis'),
+    .string()
+    .nullish()
+    .refine((v) => !v?.trim() || normaliserTelephone(v) !== null, 'Numéro invalide : 10 chiffres requis')
+    .transform((v) => (v?.trim() ? normaliserTelephone(v) : null)),
   recu_le: dateIso
     .refine((v) => Number.isNaN(Date.parse(v)) || Date.parse(v) <= Date.now() + 5 * 60 * 1000, 'La date ne peut pas être dans le futur')
     .transform(versDateSql),
   categorie_id: idFacultatif,
   description: texteFacultatif(5000),
   langue: z.enum(LANGUES, { message: 'Langue invalide' }),
+  direction: z.enum(DIRECTIONS, { message: 'Direction invalide' }).nullish().transform((v) => v ?? null),
   consigne_confidentialite: texteFacultatif(255),
   boite_vocale_id: idFacultatif,
   recu_par_id: idFacultatif,
