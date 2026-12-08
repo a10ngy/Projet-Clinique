@@ -10,9 +10,10 @@ export const routeurReferences = Router();
 
 // Toutes les listes utiles aux formulaires, en un seul appel
 routeurReferences.get('/', async (req, res) => {
-  const [[statuts], [categories], [boites], [roles], [employes]] = await Promise.all([
+  const [[statuts], [categories], [motifs_cloture], [boites], [roles], [employes]] = await Promise.all([
     bd.query('SELECT id, libelle, couleur, groupe, ordre, actif FROM statuts ORDER BY ordre, id'),
     bd.query('SELECT id, libelle, ordre, actif FROM categories ORDER BY ordre, id'),
+    bd.query('SELECT id, libelle, ordre, actif FROM motifs_cloture ORDER BY ordre, id'),
     bd.query('SELECT id, nom, poste, actif FROM boites_vocales ORDER BY id'),
     bd.query('SELECT id, code, libelle FROM roles ORDER BY id'),
     bd.query(
@@ -20,7 +21,7 @@ routeurReferences.get('/', async (req, res) => {
        WHERE u.actif = 1 ORDER BY u.nom_complet`,
     ),
   ]);
-  res.json({ statuts, categories, boites, roles, employes });
+  res.json({ statuts, categories, motifs_cloture, boites, roles, employes });
 });
 
 // Administration des statuts et des motifs : on désactive au lieu de supprimer (l'historique reste lisible)
@@ -51,3 +52,4 @@ function routesAdministrables(table, schema) {
 
 routesAdministrables('statuts', schemaStatut);
 routesAdministrables('categories', schemaCategorie);
+routesAdministrables('motifs_cloture', schemaCategorie);

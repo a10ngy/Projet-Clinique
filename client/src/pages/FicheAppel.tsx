@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ErreurApi } from '../api/client';
-import type { FicheAppel as Fiche } from '../api/types';
+import type { EvenementHistorique, FicheAppel as Fiche } from '../api/types';
+import { FenetreCloture, FenetreReouverture } from '../composants/FenetresDossier';
 import { FormulaireAppel } from '../composants/FormulaireAppel';
 import { Avatar, Icone } from '../composants/Icones';
 import { Alerte, BadgeStatut, Champ, EtatVide } from '../composants/Interface';
@@ -9,7 +10,7 @@ import { useAuth } from '../contexte/Authentification';
 import { useReferences } from '../contexte/References';
 import { Lien } from '../routeur';
 import { useTempsReel } from '../temps-reel';
-import { ACTIONS_SUIVI, DIRECTIONS, formaterDate, formaterTelephone, LANGUES, peutModifierAppel, versIso } from '../utils/format';
+import { ACTIONS_SUIVI, DIRECTIONS, EVENEMENTS, formaterDate, formaterTelephone, LANGUES, peutModifierAppel, versIso } from '../utils/format';
 
 // Rend lisibles les valeurs de l'historique (dates UTC, numéros, codes de langue)
 function lisible(champ: string, valeur: string | null) {
@@ -20,6 +21,14 @@ function lisible(champ: string, valeur: string | null) {
   return valeur;
 }
 
+// Une ligne de l'historique : « Statut : À rappeler → En cours », « Clôture : Rendez-vous fixé »…
+function decrireEvenement(h: EvenementHistorique) {
+  const titre = ['modification', 'statut', 'responsable'].includes(h.type_evenement) ? h.champ : EVENEMENTS[h.type_evenement] ?? h.champ;
+  if (h.ancienne_valeur && h.nouvelle_valeur) return `${titre} : ${lisible(h.champ, h.ancienne_valeur)} → ${lisible(h.champ, h.nouvelle_valeur)}`;
+  if (h.ancienne_valeur) return `${titre} : ${lisible(h.champ, h.ancienne_valeur)} → —`;
+  return h.nouvelle_valeur ? `${titre} : ${lisible(h.champ, h.nouvelle_valeur)}` : titre;
+}
+
 export function FicheAppel({ id }: { id: number }) {
   const { utilisateur, peut } = useAuth();
   const { statuts, employes } = useReferences();
@@ -27,6 +36,7 @@ export function FicheAppel({ id }: { id: number }) {
   const [erreur, setErreur] = useState('');
   const [avertissement, setAvertissement] = useState('');
   const [edition, setEdition] = useState(false);
+  const [fenetre, setFenetre] = useState<'cloture' | 'reouverture' | null>(null);
   const [note, setNote] = useState({ type: 'commentaire', contenu: '' });
   const [suivi, setSuivi] = useState({ action: 'message_laisse', details: '', prochain_rappel_le: '' });
 
@@ -63,6 +73,10 @@ export function FicheAppel({ id }: { id: number }) {
   if (!fiche || !utilisateur) return <div className="chargement-page chargement-bloc" role="status"><span className="spinner" />Chargement…</div>;
 
   const modifiable = peutModifierAppel(utilisateur, fiche);
+  const archive = Boolean(fiche.archive_le);
+  const cloture = Boolean(fiche.cloture_le) || fiche.statut_groupe === 'termine';
+  // Rouvrir un dossier archivé : comme archiver (réception, coordination, direction)
+  const peutRouvrir = archive ? peut('appels:archiver') : cloture && modifiable;
   // Étiquette tant que la valeur vient encore de l'IA (elle disparaît si une employée la corrige)
   const ia = fiche.enregistrement?.analyse_ia;
   const rempliParIa = (champ: 'nom_appelant' | 'telephone') =>
@@ -98,12 +112,12 @@ export function FicheAppel({ id }: { id: number }) {
 
   return (
     <>
-      <Lien vers="/appels" className="retour"><Icone nom="retour" taille={16} /> Retour aux appels</Lien>
+      <Lien vers={archive ? '/archives' : '/appels'} className="retour"><Icone nom="retour" taille={16} /> {archive ? 'Retour aux archives' : 'Retour aux appels'}</Lien>
       <div className="titre-page fiche-entete">
         <div className="fiche-identite">
           <Avatar nom={fiche.nom_appelant} />
           <div className="titre-page-texte">
-            <span className="surtitre">Appel n° {fiche.id}</span>
+            <span className="surtitre">Dossier n° {fiche.id}</span>
             <h1>{fiche.nom_appelant ?? 'Nom inconnu'}{rempliParIa('nom_appelant')}</h1>
             <p className="sous-titre fiche-meta">
               {fiche.telephone ? (
@@ -128,10 +142,16 @@ export function FicheAppel({ id }: { id: number }) {
           {modifiable && !fiche.archive_le && (
             <button type="button" className="bouton bouton-secondaire" onClick={() => setEdition(true)}><Icone nom="crayon" taille={16} /> Modifier</button>
           )}
-          {peut('appels:archiver') && (fiche.archive_le || fiche.statut_groupe === 'termine') && (
-            <button type="button" className="bouton bouton-secondaire" onClick={() => agir(() => api(`/appels/${id}/${fiche.archive_le ? 'desarchiver' : 'archiver'}`, 'POST'))}>
-              <Icone nom="archive" taille={16} /> {fiche.archive_le ? 'Sortir des archives' : 'Archiver'}
+          {modifiable && !cloture && (
+            <button type="button" className="bouton bouton-secondaire" onClick={() => setFenetre('cloture')}><Icone nom="coche" taille={16} /> Clôturer</button>
+          )}
+          {peut('appels:archiver') && cloture && !archive && (
+            <button type="button" className="bouton bouton-secondaire" onClick={() => agir(() => api(`/appels/${id}/archiver`, 'POST'))}>
+              <Icone nom="archive" taille={16} /> Archiver
             </button>
+          )}
+          {peutRouvrir && (
+            <button type="button" className="bouton bouton-secondaire" onClick={() => setFenetre('reouverture')}><Icone nom="rappel" taille={16} /> Rouvrir</button>
           )}
         </div>
       </div>
@@ -143,7 +163,14 @@ export function FicheAppel({ id }: { id: number }) {
       {fiche.rappel_par && (
         <Alerte type="info">{fiche.rappel_par} rappelle cette personne depuis {formaterDate(fiche.rappel_depuis)}.</Alerte>
       )}
-      {fiche.archive_le && <Alerte type="info">Appel archivé le {formaterDate(fiche.archive_le)}.</Alerte>}
+      {cloture && (
+        <Alerte type={archive ? 'info' : 'succes'}>
+          Dossier clôturé le {formaterDate(fiche.cloture_le)}
+          {fiche.motif_cloture ? ` — ${fiche.motif_cloture}` : ''}
+          {archive && `, archivé le ${formaterDate(fiche.archive_le)}`}.
+        </Alerte>
+      )}
+      {fiche.rouvert_le && !cloture && <Alerte type="info">Dossier rouvert le {formaterDate(fiche.rouvert_le)}.</Alerte>}
 
       <PanneauAudio
         fiche={fiche}
@@ -164,12 +191,12 @@ export function FicheAppel({ id }: { id: number }) {
           </dl>
           <div className="grille-champs">
             <Champ etiquette="Statut">
-              <select value={fiche.statut_id} disabled={!modifiable} onChange={(e) => changerChamp('statut_id', e.target.value)}>
+              <select value={fiche.statut_id} disabled={!modifiable || archive} onChange={(e) => changerChamp('statut_id', e.target.value)}>
                 {statuts.filter((s) => s.actif || s.id === fiche.statut_id).map((s) => <option key={s.id} value={s.id}>{s.libelle}</option>)}
               </select>
             </Champ>
             <Champ etiquette="Responsable du suivi">
-              <select value={fiche.responsable_id ?? ''} disabled={!modifiable} onChange={(e) => changerChamp('responsable_id', e.target.value)}>
+              <select value={fiche.responsable_id ?? ''} disabled={!modifiable || archive} onChange={(e) => changerChamp('responsable_id', e.target.value)}>
                 <option value="">Non attribué</option>
                 {employes.map((u) => <option key={u.id} value={u.id}>{u.nom_complet}</option>)}
               </select>
@@ -181,7 +208,7 @@ export function FicheAppel({ id }: { id: number }) {
 
         <section className="panneau">
           <h2>Actions de suivi</h2>
-          {peut('appels:commenter') && (
+          {peut('appels:commenter') && !archive && (
             <form className="formulaire-compact" onSubmit={ajouterSuivi}>
               <Champ etiquette="Action">
                 <select value={suivi.action} onChange={(e) => setSuivi({ ...suivi, action: e.target.value })}>
@@ -216,7 +243,7 @@ export function FicheAppel({ id }: { id: number }) {
 
         <section className="panneau">
           <h2>Notes et commentaires</h2>
-          {peut('appels:commenter') && (
+          {peut('appels:commenter') && !archive && (
             <form className="formulaire-compact" onSubmit={ajouterNote}>
               <Champ etiquette="Type">
                 <select value={note.type} onChange={(e) => setNote({ ...note, type: e.target.value })}>
@@ -243,18 +270,26 @@ export function FicheAppel({ id }: { id: number }) {
         </section>
 
         <section className="panneau">
-          <h2>Historique des modifications</h2>
-          <ul className="chronologie">
+          <h2>Historique du dossier</h2>
+          <p className="discret">Du plus ancien au plus récent. Ces événements ne peuvent pas être modifiés.</p>
+          <ul className="chronologie historique-dossier">
             {fiche.historique.map((h) => (
-              <li key={h.id}>
-                <strong>{h.champ}</strong>
-                {h.ancienne_valeur ? ` : ${lisible(h.champ, h.ancienne_valeur)} → ${lisible(h.champ, h.nouvelle_valeur)}` : h.nouvelle_valeur ? ` : ${lisible(h.champ, h.nouvelle_valeur)}` : ''}
+              <li key={h.id} className={`evenement-${h.type_evenement}`}>
+                <strong>{decrireEvenement(h)}</strong>
+                {h.commentaire && <p className="texte-libre">{h.commentaire}</p>}
                 <p className="discret">{h.auteur ?? 'Système'} · {formaterDate(h.cree_le)}</p>
               </li>
             ))}
           </ul>
         </section>
       </div>
+
+      {fenetre === 'cloture' && (
+        <FenetreCloture fiche={fiche} onFermer={() => setFenetre(null)} onTermine={() => { setFenetre(null); charger(); }} />
+      )}
+      {fenetre === 'reouverture' && (
+        <FenetreReouverture fiche={fiche} onFermer={() => setFenetre(null)} onTermine={() => { setFenetre(null); charger(); }} />
+      )}
 
       {edition && (
         <FormulaireAppel

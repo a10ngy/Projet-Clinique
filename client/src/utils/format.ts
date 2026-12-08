@@ -103,3 +103,21 @@ export function formaterDuree(secondes?: number | string | null) {
   const s = Math.round(Number(secondes));
   return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
 }
+
+// Historique du dossier : libellé de chaque type d'événement
+export const EVENEMENTS: Record<string, string> = {
+  creation: 'Création',
+  modification: 'Modification',
+  statut: 'Statut',
+  responsable: 'Responsable',
+  note: 'Note',
+  suivi: 'Action de suivi',
+  cloture: 'Clôture',
+  reouverture: 'Réouverture',
+  archivage: 'Archivage',
+  consultation: 'Consultation',
+};
+
+// Nom de la cliente, sinon son numéro, sinon « Nom inconnu »
+export const identiteAppelant = (a: Pick<Appel, 'nom_appelant' | 'telephone'>) =>
+  a.nom_appelant ?? (formaterTelephone(a.telephone) || 'Nom inconnu');

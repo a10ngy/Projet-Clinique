@@ -22,20 +22,13 @@ routeurTableauDeBord.get('/', valider(schema, 'query'), async (req, res) => {
        WHERE a.archive_le IS NULL`,
       [req.donnees.debut_journee, req.utilisateur.id],
     ),
-    // Les 15 dernières actions de l'équipe, toutes sources confondues
+    // Les 15 dernières actions de l'équipe : tout est dans l'historique (consultations exclues)
     bd.query(
-      `(SELECT 'modification' AS type, h.appel_id, h.champ AS detail, u.nom_complet AS auteur, a.nom_appelant, h.cree_le
-        FROM historique_appels h JOIN utilisateurs u ON u.id = h.utilisateur_id JOIN appels a ON a.id = h.appel_id
-        ORDER BY h.id DESC LIMIT 15)
-       UNION ALL
-       (SELECT 'note', n.appel_id, n.type, u.nom_complet, a.nom_appelant, n.cree_le
-        FROM notes_appel n JOIN utilisateurs u ON u.id = n.auteur_id JOIN appels a ON a.id = n.appel_id
-        ORDER BY n.id DESC LIMIT 15)
-       UNION ALL
-       (SELECT 'suivi', su.appel_id, su.action, u.nom_complet, a.nom_appelant, su.cree_le
-        FROM suivis su JOIN utilisateurs u ON u.id = su.utilisateur_id JOIN appels a ON a.id = su.appel_id
-        ORDER BY su.id DESC LIMIT 15)
-       ORDER BY cree_le DESC LIMIT 15`,
+      `SELECT h.type_evenement AS type, h.appel_id, h.champ AS detail, h.nouvelle_valeur AS valeur,
+              u.nom_complet AS auteur, a.nom_appelant, h.cree_le
+       FROM historique_appels h JOIN utilisateurs u ON u.id = h.utilisateur_id JOIN appels a ON a.id = h.appel_id
+       WHERE h.type_evenement <> 'consultation'
+       ORDER BY h.cree_le DESC, h.id DESC LIMIT 15`,
     ),
   ]);
   // SUM renvoie du texte (ou NULL si aucune ligne) : on convertit en nombres

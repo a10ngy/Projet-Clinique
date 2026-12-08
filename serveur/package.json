@@ -7,6 +7,7 @@
     "dev": "node --watch --env-file=.env src/serveur.js",
     "start": "node --env-file=.env src/serveur.js",
     "bd:init": "node --env-file=.env scripts/initialiser-bd.js",
+    "bd:migrer": "node --env-file=.env scripts/migrer.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

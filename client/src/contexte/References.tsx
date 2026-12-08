@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import type { References } from '../api/types';
 import { useTempsReel } from '../temps-reel';
 
-const VIDE: References = { statuts: [], categories: [], boites: [], roles: [], employes: [] };
+const VIDE: References = { statuts: [], categories: [], motifs_cloture: [], boites: [], roles: [], employes: [] };
 const Contexte = createContext<References & { recharger: () => void }>({ ...VIDE, recharger: () => {} });
 
 // Statuts, motifs, bureaux (boîtes vocales) et employés : chargés une fois, rechargés si l'administration les modifie

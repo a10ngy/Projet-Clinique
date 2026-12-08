@@ -7,7 +7,7 @@ import { Alerte, EtatVide } from '../composants/Interface';
 import { useAuth } from '../contexte/Authentification';
 import { Lien, useRoute } from '../routeur';
 import { useTempsReel } from '../temps-reel';
-import { ACTIONS_SUIVI, debutJourneeIso, formaterDate } from '../utils/format';
+import { debutJourneeIso, formaterDate } from '../utils/format';
 
 const aujourdhui = () => new Date().toLocaleDateString('en-CA'); // AAAA-MM-JJ à l'heure locale
 
@@ -21,9 +21,15 @@ const CARTES: { cle: keyof Omit<Donnees, 'activite'>; libelle: string; vers: () 
 ];
 
 function decrire(a: Donnees['activite'][number]) {
-  if (a.type === 'note') return a.detail === 'note' ? 'a ajouté une note' : 'a commenté';
-  if (a.type === 'suivi') return `a noté : ${ACTIONS_SUIVI[a.detail]?.toLowerCase() ?? a.detail}`;
-  return a.detail === 'Création' ? 'a enregistré l’appel' : `a modifié : ${a.detail.toLowerCase()}`;
+  switch (a.type) {
+    case 'creation': return 'a enregistré l’appel';
+    case 'note': return a.valeur === 'Note interne ajoutée' ? 'a ajouté une note' : 'a commenté';
+    case 'suivi': return `a noté : ${a.valeur?.toLowerCase() ?? 'une action'}`;
+    case 'cloture': return 'a clôturé le dossier';
+    case 'archivage': return 'a archivé le dossier';
+    case 'reouverture': return 'a rouvert le dossier';
+    default: return `a modifié : ${a.detail.toLowerCase()}`;
+  }
 }
 
 function salutation() {

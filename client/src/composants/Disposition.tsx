@@ -16,8 +16,9 @@ const MENU: { titre: string; liens: EntreeMenu[] }[] = [
     titre: 'Suivi',
     liens: [
       { vers: '/', libelle: 'Tableau de bord', icone: 'accueil' },
-      { vers: '/appels', libelle: 'Appels', icone: 'telephone' },
+      { vers: '/appels', libelle: 'Appels actifs', icone: 'telephone' },
       { vers: '/mes-suivis', libelle: 'Mes suivis', icone: 'suivis' },
+      { vers: '/archives', libelle: 'Archives', icone: 'archive' },
     ],
   },
   {
@@ -28,7 +29,7 @@ const MENU: { titre: string; liens: EntreeMenu[] }[] = [
     titre: 'Administration',
     liens: [
       { vers: '/admin/employes', libelle: 'Employés', icone: 'equipe', permission: 'utilisateurs:gerer' },
-      { vers: '/admin/parametres', libelle: 'Statuts et motifs', icone: 'reglages', permission: 'parametres:gerer' },
+      { vers: '/admin/parametres', libelle: 'Paramètres', icone: 'reglages', permission: 'parametres:gerer' },
       { vers: '/admin/journal', libelle: 'Journal des accès', icone: 'journal', permission: 'journal:voir' },
     ],
   },
