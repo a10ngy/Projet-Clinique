@@ -1,5 +1,6 @@
 import { openAsBlob } from 'node:fs';
 import { erreurHttp } from '../../utils/http.js';
+import { messageErreurOpenai } from '../openai-erreurs.js';
 
 // Adaptateur OpenAI (API de transcription). ⚠ Le fichier sort du Québec :
 // données fictives seulement tant que la clinique n'a pas fait son ÉFVP (Loi 25).
@@ -25,12 +26,7 @@ export async function transcrire(chemin, { format, typeMime }) {
     body: formulaire,
     signal: AbortSignal.timeout(180_000),
   });
-  if (!reponse.ok) {
-    const message = reponse.status === 400
-      ? 'Le service de transcription a refusé ce fichier (format ou contenu non pris en charge)'
-      : `Le service de transcription a répondu ${reponse.status}`;
-    throw erreurHttp(502, message);
-  }
+  if (!reponse.ok) throw erreurHttp(502, await messageErreurOpenai(reponse, 'Le service de transcription'));
   const { text } = await reponse.json();
   return { fournisseur: `openai:${process.env.TRANSCRIPTION_MODELE || 'gpt-4o-mini-transcribe'}`, simulee: false, texte: (text ?? '').trim() };
 }

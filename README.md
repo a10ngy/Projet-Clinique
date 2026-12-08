@@ -99,7 +99,9 @@ Les **bureaux** qui prennent des appels, chacun avec sa boîte vocale : Directri
 
 ## 6. Centre de test audio
 
-Accessible dans le menu « Tests » pour la Direction, la réception et la coordination. On y importe l'enregistrement d'un appel (M4A, MP3, WAV, AAC ou MP4 audio, 25 Mo par défaut) : le serveur vérifie le vrai format du fichier (pas seulement son nom), refuse un fichier déjà importé (empreinte SHA-256), le range sous un nom aléatoire dans `serveur/stockage/audio/` (privé, jamais sur GitHub), crée l'appel, puis lance en arrière-plan la transcription et l'analyse IA. Les statuts s'affichent en direct, et la fiche de l'appel montre le lecteur audio, la transcription et les suggestions de l'IA, que l'on peut appliquer (motif, langue) d'un clic.
+Accessible dans le menu « Tests » pour la Direction, la réception et la coordination. On y importe l'enregistrement d'un appel (M4A, MP3, WAV, AAC ou MP4 audio, 25 Mo par défaut) : le serveur vérifie le vrai format du fichier (pas seulement son nom), refuse un fichier déjà importé (empreinte SHA-256), le range sous un nom aléatoire dans `serveur/stockage/audio/` (privé, jamais sur GitHub), crée l'appel, puis lance en arrière-plan la transcription et l'analyse IA. Les statuts s'affichent en direct, et la fiche de l'appel montre le lecteur audio, la transcription et les suggestions de l'IA.
+
+En mode réel, l'IA remplit aussi la fiche à partir de ce qui est dit dans l'appel : nom, numéro, motif et langue. Elle ne remplit que les champs laissés vides à l'import, et seulement avec un nom ou un numéro qui figure vraiment dans la transcription. Chaque valeur porte l'étiquette « IA · à vérifier » et apparaît dans l'historique.
 
 **Après avoir récupéré cette version, relance `npm run bd:init`** : la base gagne la table `enregistrements_audio`, et le téléphone devient facultatif. Cette commande efface la base de développement.
 
@@ -113,7 +115,7 @@ Accessible dans le menu « Tests » pour la Direction, la réception et la coord
 
 ```bash
 cd serveur
-npm test             # 19 tests : permissions, validation, filtres, historique, formats audio (sans MySQL)
+npm test             # 21 tests : permissions, validation, filtres, historique, formats audio, garde-fous IA (sans MySQL)
 
 cd ../client
 npm run verifier     # vérification des types TypeScript

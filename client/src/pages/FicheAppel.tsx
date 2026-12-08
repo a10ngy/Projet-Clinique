@@ -63,6 +63,10 @@ export function FicheAppel({ id }: { id: number }) {
   if (!fiche || !utilisateur) return <div className="chargement-page chargement-bloc" role="status"><span className="spinner" />Chargement…</div>;
 
   const modifiable = peutModifierAppel(utilisateur, fiche);
+  // Étiquette tant que la valeur vient encore de l'IA (elle disparaît si une employée la corrige)
+  const ia = fiche.enregistrement?.analyse_ia;
+  const rempliParIa = (champ: 'nom_appelant' | 'telephone') =>
+    ia?.champs_remplis?.includes(champ) && ia[champ] === fiche[champ] && <span className="pastille-ia" title="Rempli automatiquement par l’IA : à vérifier">IA · à vérifier</span>;
   const changerChamp = (champ: 'statut_id' | 'responsable_id', valeur: string) =>
     agir(() => api(`/appels/${id}`, 'PATCH', { [champ]: valeur ? Number(valeur) : null, version: fiche.version }));
 
@@ -100,13 +104,14 @@ export function FicheAppel({ id }: { id: number }) {
           <Avatar nom={fiche.nom_appelant} />
           <div className="titre-page-texte">
             <span className="surtitre">Appel n° {fiche.id}</span>
-            <h1>{fiche.nom_appelant ?? 'Nom inconnu'}</h1>
+            <h1>{fiche.nom_appelant ?? 'Nom inconnu'}{rempliParIa('nom_appelant')}</h1>
             <p className="sous-titre fiche-meta">
               {fiche.telephone ? (
                 <a href={`tel:${fiche.telephone}`} className="fiche-telephone"><Icone nom="telephone" taille={14} />{formaterTelephone(fiche.telephone)}</a>
               ) : (
                 <span><Icone nom="telephone" taille={14} />Numéro inconnu</span>
               )}
+              {rempliParIa('telephone')}
               <span><Icone nom="horloge" taille={14} />reçu le {formaterDate(fiche.recu_le)}</span>
               <BadgeStatut libelle={fiche.statut} couleur={fiche.statut_couleur} />
             </p>

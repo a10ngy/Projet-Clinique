@@ -10,5 +10,7 @@ export async function analyser() {
     actions_suggerees: ['Écouter l’enregistrement original.'],
     fiabilite: 'incertaine',
     remarque_fiabilite: 'Analyse simulée : ne reflète pas le contenu de l’appel.',
+    nom_appelant: null, // le mode simulé ne remplit jamais la fiche
+    telephone: null,
   };
 }

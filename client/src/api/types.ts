@@ -87,6 +87,9 @@ export interface AnalyseIa {
   simulee: boolean;
   fournisseur: string;
   basee_sur_transcription_simulee: boolean;
+  nom_appelant?: string | null; // nom et numéro mentionnés dans l'appel (vérifiés dans la transcription)
+  telephone?: string | null;
+  champs_remplis?: string[]; // champs de la fiche remplis automatiquement, à vérifier
 }
 
 export interface Enregistrement {
