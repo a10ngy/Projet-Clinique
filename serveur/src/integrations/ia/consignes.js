@@ -24,6 +24,11 @@ Réponds uniquement avec un objet JSON de cette forme :
   "points_a_suivre": ["éléments importants mentionnés dans l'appel"],
   "actions_suggerees": ["prochaines actions administratives possibles"],
   "fiabilite": "bonne" | "incertaine",
-  "remarque_fiabilite": "pourquoi c'est incertain, ou null"
-}`;
+  "remarque_fiabilite": "pourquoi c'est incertain, ou null",
+  "nom_appelant": "le nom que la personne donne pour ELLE-MÊME, écrit comme dans la transcription, ou null",
+  "telephone": "le numéro de rappel dicté, chiffres seulement (ex. 8195550142), ou null"
+}
+
+Pour le nom et le numéro : recopie seulement ce qui est dit. Ne corrige pas un nom qui te semble mal transcrit,
+ne complète pas un numéro incomplet et n'utilise jamais le nom d'une employée ou d'une autre personne mentionnée.`;
 }

@@ -755,7 +755,8 @@ a:hover {
 
 .pastille-rappel,
 .pastille-confidentiel,
-.pastille-simulee {
+.pastille-simulee,
+.pastille-ia {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -2563,4 +2564,11 @@ input[type="search"]::-webkit-search-cancel-button {
   padding-left: 1.2rem;
   color: var(--texte-2);
   font-size: 0.92rem;
+}
+
+.pastille-ia {
+  background: var(--info-pale);
+  color: var(--info);
+  font-family: var(--police);
+  letter-spacing: 0;
 }

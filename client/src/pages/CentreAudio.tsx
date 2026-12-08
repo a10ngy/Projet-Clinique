@@ -166,7 +166,7 @@ export function CentreAudio() {
           ) : (
             <span>
               <strong>Choisir un fichier audio</strong> ou le glisser ici
-              <span className="discret zone-depot-aide">M4A, MP3, WAV, AAC ou MP4 audio. Sur iPhone : Notes ou Fichiers.</span>
+              <span className="discret zone-depot-aide">M4A, MP3, WAV, AAC ou MP4 audio. Le nom et le numéro dits dans l’appel seront détectés par l’IA.</span>
             </span>
           )}
         </label>
@@ -181,10 +181,10 @@ export function CentreAudio() {
               {Object.entries(DIRECTIONS).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
             </select>
           </Champ>
-          <Champ etiquette="Numéro de téléphone (facultatif)" erreur={erreurs.telephone}>
+          <Champ etiquette="Numéro (facultatif, sinon détecté par l’IA)" erreur={erreurs.telephone}>
             <input value={champs.telephone} onChange={modifier('telephone')} inputMode="tel" placeholder="819 555-0142" />
           </Champ>
-          <Champ etiquette="Nom de la personne (facultatif)" erreur={erreurs.nom_appelant}>
+          <Champ etiquette="Nom (facultatif, sinon détecté par l’IA)" erreur={erreurs.nom_appelant}>
             <input value={champs.nom_appelant} onChange={modifier('nom_appelant')} maxLength={120} autoComplete="off" />
           </Champ>
           <Champ etiquette="Motif (facultatif)" erreur={erreurs.categorie_id}>
@@ -194,7 +194,7 @@ export function CentreAudio() {
             </select>
           </Champ>
           <Champ etiquette="Source">
-            <input value="iPhone — import manuel" disabled />
+            <input value="Import manuel" disabled />
           </Champ>
           <Champ etiquette="Commentaire interne (facultatif)" erreur={erreurs.commentaire} large>
             <textarea value={champs.commentaire} onChange={modifier('commentaire')} rows={2} maxLength={2000} />

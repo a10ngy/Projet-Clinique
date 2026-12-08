@@ -1,4 +1,5 @@
 import { erreurHttp } from '../../utils/http.js';
+import { messageErreurOpenai } from '../openai-erreurs.js';
 import { construireConsignes } from './consignes.js';
 
 // Adaptateur OpenAI (Chat Completions, réponse JSON). Même mise en garde que la transcription :
@@ -21,7 +22,7 @@ export async function analyser(transcription, categories) {
     }),
     signal: AbortSignal.timeout(90_000),
   });
-  if (!reponse.ok) throw erreurHttp(502, `Le service d’analyse IA a répondu ${reponse.status}`);
+  if (!reponse.ok) throw erreurHttp(502, await messageErreurOpenai(reponse, 'Le service d’analyse IA'));
   const donnees = await reponse.json();
   try {
     return JSON.parse(donnees.choices?.[0]?.message?.content ?? '');

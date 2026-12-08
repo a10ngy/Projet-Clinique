@@ -1,6 +1,6 @@
 import type { FicheAppel } from '../api/types';
 import { useReferences } from '../contexte/References';
-import { COULEURS_STATUT_AUDIO, formaterDuree, formaterTaille, LANGUES, STATUTS_AUDIO } from '../utils/format';
+import { COULEURS_STATUT_AUDIO, formaterDuree, formaterTaille, formaterTelephone, LANGUES, STATUTS_AUDIO } from '../utils/format';
 import { Icone } from './Icones';
 import { Alerte, BadgeStatut } from './Interface';
 
@@ -9,6 +9,8 @@ interface Props {
   modifiable: boolean;
   onAppliquer: (champs: Record<string, unknown>) => void; // applique une suggestion (PATCH habituel)
 }
+
+const LIBELLES_CHAMPS: Record<string, string> = { nom_appelant: 'le nom', telephone: 'le numéro', categorie_id: 'le motif', langue: 'la langue' };
 
 // Audio original, transcription et suggestions de l'IA dans la fiche d'un appel
 export function PanneauAudio({ fiche, modifiable, onAppliquer }: Props) {
@@ -20,6 +22,7 @@ export function PanneauAudio({ fiche, modifiable, onAppliquer }: Props) {
   const enCours = !['termine', 'erreur'].includes(e.statut);
   const categorie = categories.find((c) => c.id === analyse?.categorie_suggeree_id);
   const langueSuggeree = analyse && analyse.langue !== 'inconnue' ? analyse.langue : null;
+  const remplis = (analyse?.champs_remplis ?? []).map((c) => LIBELLES_CHAMPS[c] ?? c);
 
   return (
     <section className="panneau panneau-audio">
@@ -31,7 +34,7 @@ export function PanneauAudio({ fiche, modifiable, onAppliquer }: Props) {
       <audio className="lecteur-audio" controls preload="metadata" src={`/api/audio/${e.id}/fichier`}>
         Votre navigateur ne peut pas lire cet audio.
       </audio>
-      <p className="discret">{e.format.toUpperCase()} · {formaterTaille(e.taille_octets)} · {formaterDuree(e.duree_secondes)} · source : iPhone — import manuel</p>
+      <p className="discret">{e.format.toUpperCase()} · {formaterTaille(e.taille_octets)} · {formaterDuree(e.duree_secondes)} · source : import manuel</p>
 
       {e.statut === 'erreur' && <Alerte type="erreur">{e.erreur ?? 'Le traitement a échoué.'} Relancez-le depuis le Centre de test audio.</Alerte>}
       {enCours && <p className="statut-direct" role="status"><span className="spinner" />{STATUTS_AUDIO[e.statut]}…</p>}
@@ -57,8 +60,13 @@ export function PanneauAudio({ fiche, modifiable, onAppliquer }: Props) {
                 {analyse.remarque_fiabilite}
               </Alerte>
             )}
+            {!!remplis.length && (
+              <Alerte type="info">L’IA a rempli {remplis.join(', ')} dans la fiche. Vérifiez en écoutant l’audio, et corrigez avec « Modifier » au besoin.</Alerte>
+            )}
             <dl className="details">
               <dt>Résumé</dt><dd>{analyse.resume}</dd>
+              <dt>Nom mentionné</dt><dd>{analyse.nom_appelant ?? 'Non mentionné'}</dd>
+              <dt>Numéro mentionné</dt><dd>{analyse.telephone ? formaterTelephone(analyse.telephone) : 'Non mentionné'}</dd>
               <dt>Motif probable</dt><dd>{analyse.motif}</dd>
               <dt>Langue détectée</dt>
               <dd>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normaliserTelephone } from '../../utils/formats.js';
 import * as openai from './openai.js';
 import * as simulee from './simulee.js';
 
@@ -20,7 +21,25 @@ export const schemaAnalyse = z.object({
   actions_suggerees: z.array(texte(300)).max(8).catch([]),
   fiabilite: z.enum(['bonne', 'incertaine']).catch('incertaine'),
   remarque_fiabilite: texte(300).nullable().catch(null),
+  nom_appelant: texte(120).nullable().catch(null),
+  telephone: texte(40).nullable().catch(null),
 });
+
+// Minuscules, sans accents ni ponctuation : « Hélène-Côté » -> « helene cote »
+const simplifier = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Garde-fou contre l'invention : un nom ou un numéro n'est gardé que s'il figure VRAIMENT dans la transcription
+export function verifierIdentite(analyse, transcription) {
+  const telephone = normaliserTelephone(analyse.telephone);
+  const chiffresTexte = transcription.replace(/\D/g, '');
+  const telephoneTrouve = telephone && chiffresTexte.includes(telephone.slice(-10)) ? telephone : null;
+
+  const mots = ` ${simplifier(transcription)} `;
+  const nom = analyse.nom_appelant?.trim() || null;
+  const nomTrouve = nom && simplifier(nom).split(' ').every((mot) => mots.includes(` ${mot} `)) ? nom : null;
+
+  return { ...analyse, telephone: telephoneTrouve, nom_appelant: nomTrouve };
+}
 
 const MINIMUM_CARACTERES = 20;
 
@@ -36,7 +55,7 @@ export async function analyserTranscription(transcription, categories) {
       langue: 'inconnue', motif: 'Non déterminé', categorie_suggeree_id: null,
       points_a_suivre: [], actions_suggerees: ['Écouter l’enregistrement original.'],
       fiabilite: 'incertaine', remarque_fiabilite: 'Transcription vide ou incomplète.',
-      simulee: false, fournisseur: 'aucun',
+      nom_appelant: null, telephone: null, simulee: false, fournisseur: 'aucun',
     };
   }
 
@@ -45,7 +64,7 @@ export async function analyserTranscription(transcription, categories) {
   if (!resultat.success) throw Object.assign(new Error('Réponse IA invalide'), { messagePublic: 'L’analyse IA a renvoyé une réponse illisible. Vous pouvez la relancer.' });
 
   // Une catégorie inventée (absente de la base) est ignorée
-  const analyse = resultat.data;
+  const analyse = verifierIdentite(resultat.data, transcription);
   if (!categories.some((c) => c.id === analyse.categorie_suggeree_id)) analyse.categorie_suggeree_id = null;
   return { ...analyse, simulee: nom === 'simule', fournisseur: nom };
 }
