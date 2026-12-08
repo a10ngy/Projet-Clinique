@@ -8,7 +8,17 @@ const dateIso = z.string().datetime({ offset: true, message: 'Date et heure inva
 
 export const LANGUES = ['fr', 'en', 'es', 'autre'];
 export const DIRECTIONS = ['entrant', 'sortant'];
-export const ACTIONS_SUIVI = ['rappel_en_cours', 'message_laisse', 'aucune_reponse', 'cliente_rejointe', 'rappel_prevu', 'transfere', 'autre'];
+// Libellés inscrits dans l'historique (mêmes mots que l'interface)
+export const LIBELLES_ACTIONS = {
+  rappel_en_cours: 'Rappel en cours',
+  message_laisse: 'Message laissé',
+  aucune_reponse: 'Aucune réponse',
+  cliente_rejointe: 'Cliente rejointe',
+  rappel_prevu: 'Rappel prévu',
+  transfere: 'Transféré',
+  autre: 'Autre action',
+};
+export const ACTIONS_SUIVI = Object.keys(LIBELLES_ACTIONS);
 
 export const schemaAppel = z.object({
   nom_appelant: texteFacultatif(120),
@@ -44,11 +54,14 @@ export const schemaFiltres = z.object({
   responsable: z.union([z.literal('aucun'), z.coerce.number().int().positive()]).optional(),
   boite: z.coerce.number().int().positive().optional(),
   langue: z.enum(LANGUES).optional(),
+  categorie: z.coerce.number().int().positive().optional(),
+  motif_cloture: z.coerce.number().int().positive().optional(),
+  champ_date: z.enum(['recu_le', 'cloture_le']).default('recu_le'),
   du: dateIso.transform(versDateSql).optional(),
   au: dateIso.transform(versDateSql).optional(),
   archives: z.enum(['0', '1']).default('0'),
   mes_suivis: z.enum(['0', '1']).default('0'),
-  tri: z.enum(['recu_le', 'nom_appelant', 'statut', 'responsable', 'modifie_le']).default('recu_le'),
+  tri: z.enum(['recu_le', 'nom_appelant', 'statut', 'responsable', 'modifie_le', 'cloture_le', 'derniere_activite']).default('recu_le'),
   ordre: z.enum(['asc', 'desc']).default('desc'),
   page: z.coerce.number().int().min(1).default(1),
 });
@@ -62,4 +75,17 @@ export const schemaSuivi = z.object({
   action: z.enum(ACTIONS_SUIVI, { message: 'Action invalide' }),
   details: texteFacultatif(500),
   prochain_rappel_le: dateIso.transform(versDateSql).nullish(),
+});
+
+// Clôture : une étape « terminé », un motif, un commentaire facultatif, et l'archivage tout de suite ou non
+export const schemaCloture = z.object({
+  version: z.number({ message: 'Version manquante' }).int().positive(),
+  statut_id: idRequis('Statut de clôture requis'),
+  motif_cloture_id: idRequis('Motif de clôture requis'),
+  commentaire: texteFacultatif(500),
+  archiver: z.boolean().default(false),
+});
+
+export const schemaReouverture = z.object({
+  commentaire: texteFacultatif(500),
 });

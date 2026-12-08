@@ -34,7 +34,22 @@ MySQL doit être démarré. Ensuite :
 npm run bd:init
 ```
 
-Le script crée la base `clinique_appels_dev`, ses 10 tables, les statuts, les motifs, les 6 bureaux qui prennent des appels, 6 comptes fictifs et 24 appels fictifs. Il **efface** la base indiquée dans `.env` à chaque exécution, et refuse de tourner si le nom ne finit pas par `_dev` ou `_test`.
+Le script crée la base `clinique_appels_dev`, ses tables (structure de départ puis toutes les migrations), les statuts, les motifs, les 6 bureaux qui prennent des appels, 6 comptes fictifs et 24 appels fictifs. Il **efface** la base indiquée dans `.env` à chaque exécution, et refuse de tourner si le nom ne finit pas par `_dev` ou `_test`.
+
+### Mettre la base à jour sans l'effacer (migrations)
+
+Depuis la phase 1, la structure évolue par **migrations** : des fichiers numérotés dans `serveur/sql/migrations/`, appliqués une seule fois chacun, dans l'ordre. `npm run bd:init` les applique déjà ; pour une base qui contient des données à garder, on utilise plutôt :
+
+```bash
+# 1. Sauvegarde (XAMPP : C:\xampp\mysql\bin\mysqldump.exe)
+mysqldump -u root clinique_appels_dev > sauvegarde-avant-migration.sql
+# 2. Migration
+npm run bd:migrer
+```
+
+Une migration appliquée n'est jamais modifiée : pour changer la base, on ajoute un nouveau fichier (`005_…sql`). Au démarrage, le serveur avertit s'il reste des migrations à appliquer. MySQL valide chaque changement de structure aussitôt ; en cas d'échec, restaurer la sauvegarde (`mysql -u root clinique_appels_dev < sauvegarde-avant-migration.sql`).
+
+L'historique des dossiers est protégé par deux déclencheurs MySQL (migration 004) : toute modification ou suppression d'un événement est refusée, même hors de l'application.
 
 ## 3. Lancer l'application
 
@@ -97,6 +112,8 @@ Les **bureaux** qui prennent des appels, chacun avec sa boîte vocale : Directri
 
 **Administration** (compte admin). Ajoute un employé, désactive-le (sa session est coupée aussitôt), ajoute un statut, puis consulte le journal des accès.
 
+**Archives et historique (phase 1).** Ouvre un appel actif et clique sur « Clôturer » : choisis un statut final et un motif de clôture, coche « Archiver le dossier tout de suite ». Le dossier quitte « Appels actifs » et apparaît dans « Archives », où l'on peut chercher par nom ou numéro et filtrer par motif, intervenante, motif de clôture, boîte vocale, statut et dates (de clôture ou du premier appel). Depuis la fiche archivée, « Rouvrir » le remet en cours sans rien effacer. La section « Historique du dossier » montre, du plus ancien au plus récent, la création, les changements, les notes, les actions de suivi, la clôture, l'archivage et la réouverture. Avec un compte équipe, les archives sont consultables, mais « Rouvrir » n'apparaît pas sur un dossier archivé. Dans Paramètres (compte admin), on gère les motifs de clôture et on peut activer l'inscription des consultations.
+
 ## 6. Centre de test audio
 
 Accessible dans le menu « Tests » pour la Direction, la réception et la coordination. On y importe l'enregistrement d'un appel (M4A, MP3, WAV, AAC ou MP4 audio, 25 Mo par défaut) : le serveur vérifie le vrai format du fichier (pas seulement son nom), refuse un fichier déjà importé (empreinte SHA-256), le range sous un nom aléatoire dans `serveur/stockage/audio/` (privé, jamais sur GitHub), crée l'appel, puis lance en arrière-plan la transcription et l'analyse IA. Les statuts s'affichent en direct, et la fiche de l'appel montre le lecteur audio, la transcription et les suggestions de l'IA.
@@ -125,7 +142,9 @@ npm run verifier     # vérification des types TypeScript
 
 ```
 serveur/
-  sql/schema.sql                 structure des tables + données de référence
+  sql/schema.sql                 structure de départ + données de référence
+  sql/migrations/                changements de structure, appliqués dans l'ordre (npm run bd:migrer)
+  scripts/migrer.js              met la base à jour sans effacer les données
   scripts/initialiser-bd.js      base de développement avec données fictives
   src/serveur.js                 démarre HTTP + Socket.IO
   src/app.js                     Express : sécurité, sessions, routes

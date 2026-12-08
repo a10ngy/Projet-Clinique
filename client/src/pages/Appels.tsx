@@ -13,7 +13,7 @@ import { debutJourneeIso, finJourneeIso, GROUPES, LANGUES } from '../utils/forma
 
 const FILTRES_DEFAUT = {
   recherche: '', statut: '', groupe: '', responsable: '', boite: '', langue: '',
-  du: '', au: '', archives: '', tri: 'recu_le', ordre: 'desc', page: '1',
+  du: '', au: '', tri: 'recu_le', ordre: 'desc', page: '1',
 };
 type Filtres = typeof FILTRES_DEFAUT;
 const TRI_CROISSANT = ['nom_appelant', 'responsable', 'statut'];
@@ -38,7 +38,6 @@ export function Appels({ mesSuivis = false }: { mesSuivis?: boolean }) {
     langue: filtres.langue,
     du: filtres.du && debutJourneeIso(filtres.du),
     au: filtres.au && finJourneeIso(filtres.au),
-    archives: filtres.archives === '1' ? '1' : undefined,
     mes_suivis: mesSuivis ? '1' : undefined,
     tri: filtres.tri,
     ordre: filtres.ordre,
@@ -74,10 +73,10 @@ export function Appels({ mesSuivis = false }: { mesSuivis?: boolean }) {
     <>
       <EntetePage
         surtitre={mesSuivis ? 'Mon travail' : 'Registre'}
-        titre={mesSuivis ? 'Mes suivis' : 'Appels'}
+        titre={mesSuivis ? 'Mes suivis' : 'Appels actifs'}
         description={mesSuivis
           ? 'Les appels dont vous êtes responsable et qui ne sont pas terminés.'
-          : 'Tous les appels et messages vocaux reçus par la clinique.'}
+          : 'Les appels et messages vocaux en cours de traitement. Les dossiers clôturés et archivés sont dans « Archives ».'}
       >
         {peut('appels:creer') && (
           <button type="button" className="bouton" onClick={() => setCreation(true)}>
@@ -137,10 +136,6 @@ export function Appels({ mesSuivis = false }: { mesSuivis?: boolean }) {
           <Champ etiquette="Au">
             <input type="date" {...valeur('au')} />
           </Champ>
-          <label className="case">
-            <input type="checkbox" checked={filtres.archives === '1'} onChange={(e) => changer({ archives: e.target.checked ? '1' : '' })} />
-            Archives
-          </label>
           <button type="button" className="bouton bouton-fantome" onClick={() => naviguer(chemin, true)}>
             <Icone nom="fermer" taille={15} /> Effacer les filtres
           </button>

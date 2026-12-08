@@ -107,6 +107,8 @@ async function supprimerAppelEtDonnees(appelId) {
   const connexion = await bd.getConnection();
   try {
     await connexion.beginTransaction();
+    // Seule exception à la protection de l'historique (déclencheur, migration 004), sur CETTE connexion seulement
+    await connexion.query('SET @suppression_donnees_test = 1');
     for (const table of ['enregistrements_audio', 'notes_appel', 'suivis', 'historique_appels']) {
       await connexion.query(`DELETE FROM ${table} WHERE appel_id = ?`, [appelId]);
     }
@@ -116,6 +118,7 @@ async function supprimerAppelEtDonnees(appelId) {
     await connexion.rollback();
     throw err;
   } finally {
+    await connexion.query('SET @suppression_donnees_test = NULL').catch(() => {});
     connexion.release();
   }
 }

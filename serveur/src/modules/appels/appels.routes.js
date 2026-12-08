@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { exigerPermission } from '../../middlewares/authentification.js';
 import { valider } from '../../middlewares/valider.js';
 import { lireId } from '../../utils/http.js';
-import { schemaAppel, schemaFiltres, schemaModification, schemaNote, schemaSuivi } from './appels.schemas.js';
+import { schemaAppel, schemaCloture, schemaFiltres, schemaModification, schemaNote, schemaReouverture, schemaSuivi } from './appels.schemas.js';
 import * as service from './appels.service.js';
 
 export const routeurAppels = Router();
@@ -18,7 +18,7 @@ routeurAppels.post('/', exigerPermission('appels:creer'), valider(schemaAppel), 
 });
 
 routeurAppels.get('/:id', exigerPermission('appels:voir'), async (req, res) => {
-  res.json(await service.obtenirFiche(id(req)));
+  res.json(await service.obtenirFiche(id(req), req.utilisateur));
 });
 
 // Une seule route de modification : formulaire complet, changement rapide de statut ou attribution
@@ -26,14 +26,19 @@ routeurAppels.patch('/:id', valider(schemaModification), async (req, res) => {
   res.json(await service.modifierAppel(id(req), req.donnees, req.utilisateur));
 });
 
+// Clôture avec motif ; les droits précis (responsable, archivage) sont vérifiés par le service
+routeurAppels.post('/:id/cloturer', exigerPermission('appels:commenter'), valider(schemaCloture), async (req, res) => {
+  res.json(await service.cloturerDossier(id(req), req.donnees, req.utilisateur));
+});
+
 routeurAppels.post('/:id/archiver', exigerPermission('appels:archiver'), async (req, res) => {
-  await service.changerArchivage(id(req), true, req.utilisateur);
+  await service.archiverDossier(id(req), req.utilisateur);
   res.json({ ok: true });
 });
 
-routeurAppels.post('/:id/desarchiver', exigerPermission('appels:archiver'), async (req, res) => {
-  await service.changerArchivage(id(req), false, req.utilisateur);
-  res.json({ ok: true });
+// Rouvrir un dossier clôturé ou archivé (archivé : réservé à qui peut archiver)
+routeurAppels.post('/:id/rouvrir', exigerPermission('appels:commenter'), valider(schemaReouverture), async (req, res) => {
+  res.json(await service.rouvrirDossier(id(req), req.donnees, req.utilisateur));
 });
 
 routeurAppels.post('/:id/notes', exigerPermission('appels:commenter'), valider(schemaNote), async (req, res) => {

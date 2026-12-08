@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
+import { appliquerMigrations } from './migrations.js';
 
 const nomBd = process.env.BD_NOM ?? '';
 if (process.env.NODE_ENV === 'production' || !/^[a-z0-9_]+_(dev|test)$/.test(nomBd)) {
@@ -23,10 +24,16 @@ await connexion.query(`CREATE DATABASE IF NOT EXISTS \`${nomBd}\` CHARACTER SET 
 await connexion.query(`USE \`${nomBd}\``);
 await connexion.query("SET time_zone = '+00:00'");
 
-// Les tables « enfants » d'abord, à cause des clés étrangères
-const tables = ['journal_acces', 'historique_appels', 'suivis', 'notes_appel', 'enregistrements_audio', 'appels', 'categories', 'statuts', 'boites_vocales', 'utilisateurs', 'roles', 'sessions'];
-for (const table of tables) await connexion.query(`DROP TABLE IF EXISTS \`${table}\``);
+// Toutes les tables de CETTE base de développement (les déclencheurs partent avec elles)
+const [existantes] = await connexion.query('SELECT table_name AS nom FROM information_schema.tables WHERE table_schema = ?', [nomBd]);
+await connexion.query('SET FOREIGN_KEY_CHECKS = 0');
+for (const { nom } of existantes) await connexion.query(`DROP TABLE IF EXISTS \`${nom}\``);
+await connexion.query('SET FOREIGN_KEY_CHECKS = 1');
+
+// Structure de départ, puis toutes les migrations : une base neuve et une base migrée sont identiques
 await connexion.query(await readFile(new URL('../sql/schema.sql', import.meta.url), 'utf8'));
+console.log('Migrations :');
+await appliquerMigrations(connexion);
 
 // Comptes fictifs : un par rôle, même mot de passe de démonstration
 const motDePasse = process.env.MOT_DE_PASSE_DEMO || 'Clinique2026!';
@@ -81,7 +88,8 @@ await connexion.query(
   [appels],
 );
 await connexion.query(
-  "INSERT INTO historique_appels (appel_id, utilisateur_id, champ, nouvelle_valeur) SELECT id, 2, 'Création', 'Appel enregistré' FROM appels",
+  `INSERT INTO historique_appels (appel_id, utilisateur_id, type_evenement, champ, nouvelle_valeur, cree_le)
+   SELECT id, 2, 'creation', 'Création', 'Appel enregistré', recu_le FROM appels`,
 );
 await connexion.query(
   `INSERT INTO notes_appel (appel_id, auteur_id, type, contenu) VALUES
@@ -90,6 +98,26 @@ await connexion.query(
 );
 await connexion.query(
   "INSERT INTO suivis (appel_id, utilisateur_id, action, details) VALUES (1, 3, 'message_laisse', 'Message laissé à 10 h')",
+);
+await connexion.query(
+  `INSERT INTO historique_appels (appel_id, utilisateur_id, type_evenement, champ, nouvelle_valeur) VALUES
+     (1, 3, 'note', 'Note', 'Commentaire ajouté'),
+     (2, 4, 'note', 'Note', 'Note interne ajoutée'),
+     (1, 3, 'suivi', 'Action de suivi', 'Message laissé')`,
+);
+
+// Archives de démonstration : les appels terminés sont clôturés ; les plus anciens sont archivés
+await connexion.query(
+  `UPDATE appels a JOIN statuts s ON s.id = a.statut_id
+   SET a.cloture_le = LEAST(UTC_TIMESTAMP(), a.recu_le + INTERVAL 20 HOUR), a.motif_cloture_id = (a.id % 4) + 1
+   WHERE s.groupe = 'termine'`,
+);
+await connexion.query("UPDATE appels SET archive_le = cloture_le WHERE cloture_le IS NOT NULL AND recu_le < UTC_TIMESTAMP() - INTERVAL 2 DAY");
+await connexion.query(
+  `INSERT INTO historique_appels (appel_id, utilisateur_id, type_evenement, champ, nouvelle_valeur, cree_le)
+   SELECT a.id, 2, 'cloture', 'Clôture', m.libelle, a.cloture_le FROM appels a JOIN motifs_cloture m ON m.id = a.motif_cloture_id
+   UNION ALL
+   SELECT id, 2, 'archivage', 'Archivage', 'Archivé', archive_le FROM appels WHERE archive_le IS NOT NULL`,
 );
 
 await connexion.end();

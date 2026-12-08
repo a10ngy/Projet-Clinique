@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, ErreurApi } from '../../api/client';
 import type { Categorie, Groupe, Statut } from '../../api/types';
 import { Icone } from '../../composants/Icones';
@@ -6,16 +6,32 @@ import { Alerte, BadgeStatut, Champ, EntetePage, Modale } from '../../composants
 import { useReferences } from '../../contexte/References';
 import { GROUPES } from '../../utils/format';
 
-type Edition = { type: 'statuts'; element?: Statut } | { type: 'categories'; element?: Categorie };
+type Edition = { type: 'statuts'; element?: Statut } | { type: 'categories' | 'motifs_cloture'; element?: Categorie };
 
 // Statuts et motifs administrables. On désactive au lieu de supprimer : les anciens appels restent lisibles.
 export function Parametres() {
-  const { statuts, categories, recharger } = useReferences();
+  const { statuts, categories, motifs_cloture, recharger } = useReferences();
   const [edition, setEdition] = useState<Edition | null>(null);
+  const [reglages, setReglages] = useState<Record<string, string> | null>(null);
+  const [erreurReglage, setErreurReglage] = useState('');
+
+  useEffect(() => {
+    api<Record<string, string>>('/parametres').then(setReglages).catch((e: Error) => setErreurReglage(e.message));
+  }, []);
+
+  async function changerReglage(cle: string, valeur: string) {
+    try {
+      await api(`/parametres/${cle}`, 'PUT', { valeur });
+      setReglages({ ...reglages, [cle]: valeur });
+      setErreurReglage('');
+    } catch (err) {
+      setErreurReglage((err as Error).message);
+    }
+  }
 
   return (
     <>
-      <EntetePage surtitre="Administration" titre="Statuts et motifs" description="Les listes proposées dans les formulaires et utilisées par le tableau de bord." />
+      <EntetePage surtitre="Administration" titre="Paramètres" description="Les listes proposées dans les formulaires, et les réglages de l’application." />
       <section className="panneau">
         <div className="panneau-entete">
           <h2>Statuts de suivi</h2>
@@ -47,6 +63,37 @@ export function Parametres() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="panneau">
+        <div className="panneau-entete">
+          <h2>Motifs de clôture</h2>
+          <button type="button" className="bouton bouton-secondaire" onClick={() => setEdition({ type: 'motifs_cloture' })}><Icone nom="plus" taille={16} /> Ajouter un motif</button>
+        </div>
+        <p className="discret">Demandés à la clôture d’un dossier, puis utilisés comme filtre dans les archives.</p>
+        <ul className="liste-parametres">
+          {motifs_cloture.map((m) => (
+            <li key={m.id} className={m.actif ? '' : 'ligne-inactive'}>
+              <strong>{m.libelle}</strong>
+              <span className="discret">ordre {m.ordre}{m.actif ? '' : ' · désactivé'}</span>
+              <button type="button" className="bouton bouton-secondaire" onClick={() => setEdition({ type: 'motifs_cloture', element: m })}>Modifier</button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="panneau">
+        <h2>Confidentialité</h2>
+        {erreurReglage && <Alerte type="erreur">{erreurReglage}</Alerte>}
+        <label className="case">
+          <input
+            type="checkbox"
+            disabled={!reglages}
+            checked={reglages?.journaliser_consultations === '1'}
+            onChange={(e) => changerReglage('journaliser_consultations', e.target.checked ? '1' : '0')}
+          />
+          Inscrire dans l’historique chaque consultation d’un dossier (au plus une fois par 15 minutes et par personne)
+        </label>
       </section>
 
       {edition && (
@@ -91,7 +138,7 @@ function FormulaireParametre({ edition, onFermer, onEnregistre }: { edition: Edi
   }
 
   return (
-    <Modale titre={`${edition.element ? 'Modifier' : 'Ajouter'} ${estStatut ? 'un statut' : 'un motif'}`} onFermer={onFermer}>
+    <Modale titre={`${edition.element ? 'Modifier' : 'Ajouter'} ${estStatut ? 'un statut' : edition.type === 'motifs_cloture' ? 'un motif de clôture' : 'un motif'}`} onFermer={onFermer}>
       <form className="formulaire" onSubmit={enregistrer}>
         {message && <Alerte type="erreur">{message}</Alerte>}
         <div className="grille-champs">

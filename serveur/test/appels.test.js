@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { schemaAppel, schemaFiltres, schemaModification } from '../src/modules/appels/appels.schemas.js';
-import { calculerChangements, construireFiltres, statutChange } from '../src/modules/appels/appels.requetes.js';
+import { schemaAppel, schemaCloture, schemaFiltres, schemaModification } from '../src/modules/appels/appels.schemas.js';
+import { calculerChangements, construireFiltres, effetSurCloture, statutChange } from '../src/modules/appels/appels.requetes.js';
 
 const appelValide = {
   nom_appelant: '  Julie Test ',
@@ -41,7 +41,7 @@ test('une modification exige la version lue (détection des conflits)', () => {
 });
 
 test('filtres : valeurs par défaut et tri limité à une liste fixe', () => {
-  assert.deepEqual(schemaFiltres.parse({}), { archives: '0', mes_suivis: '0', tri: 'recu_le', ordre: 'desc', page: 1 });
+  assert.deepEqual(schemaFiltres.parse({}), { champ_date: 'recu_le', archives: '0', mes_suivis: '0', tri: 'recu_le', ordre: 'desc', page: 1 });
   assert.equal(schemaFiltres.safeParse({ tri: 'id; DROP TABLE appels' }).success, false);
 });
 
@@ -68,9 +68,9 @@ test('historique : libellés lisibles et textes longs masqués', () => {
   const avant = { statut: 'Nouveau message', responsable: null, description: 'Texte A', telephone: '+18195550142' };
   const apres = { statut: 'À rappeler', responsable: 'Émile Équipe', description: 'Texte B', telephone: '+18195550142' };
   assert.deepEqual(calculerChangements(avant, apres), [
-    { champ: 'Responsable', ancienne: null, nouvelle: 'Émile Équipe' },
-    { champ: 'Statut', ancienne: 'Nouveau message', nouvelle: 'À rappeler' },
-    { champ: 'Description', ancienne: '(texte précédent)', nouvelle: '(texte modifié)' },
+    { type: 'responsable', champ: 'Responsable', ancienne: null, nouvelle: 'Émile Équipe' },
+    { type: 'statut', champ: 'Statut', ancienne: 'Nouveau message', nouvelle: 'À rappeler' },
+    { type: 'modification', champ: 'Description', ancienne: '(texte précédent)', nouvelle: '(texte modifié)' },
   ]);
 });
 
@@ -79,4 +79,33 @@ test('« Je rappelle » : seul un nouveau statut y met fin, pas une simple modif
   assert.equal(statutChange(avant, { statut_id: 3 }), true);
   assert.equal(statutChange(avant, { statut_id: 2, description: 'Texte corrigé' }), false);
   assert.equal(statutChange(avant, { description: 'Texte corrigé' }), false);
+});
+
+test('archives : dossiers principaux seulement, filtres par motif, catégorie et date de clôture', () => {
+  const f = construireFiltres(schemaFiltres.parse({
+    archives: '1', categorie: '2', motif_cloture: '3', champ_date: 'cloture_le',
+    du: '2026-12-01T05:00:00.000Z', tri: 'cloture_le',
+  }), 7);
+  assert.match(f.where, /a\.dossier_id IS NULL/);
+  assert.match(f.where, /a\.categorie_id = \? AND a\.motif_cloture_id = \? AND a\.cloture_le >= \?/);
+  assert.deepEqual(f.valeurs, [2, 3, '2026-12-01 05:00:00']);
+  assert.match(f.orderBy, /^ORDER BY a\.cloture_le IS NULL/);
+  // Les appels actifs aussi excluent les appels rattachés à un dossier
+  assert.match(construireFiltres(schemaFiltres.parse({}), 7).where, /a\.dossier_id IS NULL AND a\.archive_le IS NULL/);
+});
+
+test('clôture : un changement de statut clôture ou rouvre seulement en franchissant l’étape « terminé »', () => {
+  assert.equal(effetSurCloture('en_cours', 'termine'), 'cloture');
+  assert.equal(effetSurCloture('termine', 'rappel'), 'reouverture');
+  assert.equal(effetSurCloture('termine', 'termine'), null);
+  assert.equal(effetSurCloture('en_attente', 'en_cours'), null);
+});
+
+test('clôture : motif obligatoire, archivage facultatif', () => {
+  const r = schemaCloture.safeParse({ version: 3, statut_id: 10 });
+  assert.equal(r.success, false);
+  assert.equal(r.error.issues[0].message, 'Motif de clôture requis');
+  assert.deepEqual(schemaCloture.parse({ version: 3, statut_id: 10, motif_cloture_id: 1, commentaire: '  ' }), {
+    version: 3, statut_id: 10, motif_cloture_id: 1, commentaire: null, archiver: false,
+  });
 });

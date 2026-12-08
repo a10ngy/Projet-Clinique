@@ -31,6 +31,7 @@ export interface Categorie {
 export interface References {
   statuts: Statut[];
   categories: Categorie[];
+  motifs_cloture: Categorie[]; // même forme que les motifs d'appel
   boites: { id: number; nom: string; poste: string | null; actif: number }[];
   roles: { id: number; code: Role; libelle: string }[];
   employes: { id: number; nom_complet: string; role: Role }[];
@@ -38,6 +39,7 @@ export interface References {
 
 export interface Appel {
   id: number;
+  dossier_id: number | null; // vide = dossier principal
   nom_appelant: string | null;
   telephone: string | null;
   recu_le: string;
@@ -61,6 +63,11 @@ export interface Appel {
   rappel_par: string | null;
   rappel_depuis: string | null;
   archive_le: string | null;
+  cloture_le: string | null;
+  motif_cloture_id: number | null;
+  motif_cloture: string | null;
+  rouvert_le: string | null;
+  derniere_activite: string | null;
   version: number;
   cree_le: string;
   modifie_le: string;
@@ -126,7 +133,22 @@ export interface FicheAppel extends Appel {
   enregistrement: Enregistrement | null;
   notes: { id: number; type: 'note' | 'commentaire'; contenu: string; cree_le: string; auteur: string }[];
   suivis: { id: number; action: string; details: string | null; prochain_rappel_le: string | null; cree_le: string; auteur: string }[];
-  historique: { id: number; champ: string; ancienne_valeur: string | null; nouvelle_valeur: string | null; cree_le: string; auteur: string | null }[];
+  historique: EvenementHistorique[];
+}
+
+export type TypeEvenement =
+  | 'creation' | 'modification' | 'statut' | 'responsable' | 'note' | 'suivi'
+  | 'cloture' | 'reouverture' | 'archivage' | 'consultation';
+
+export interface EvenementHistorique {
+  id: number;
+  type_evenement: TypeEvenement;
+  champ: string;
+  ancienne_valeur: string | null;
+  nouvelle_valeur: string | null;
+  commentaire: string | null;
+  cree_le: string;
+  auteur: string | null;
 }
 
 export interface PageAppels {
@@ -143,7 +165,7 @@ export interface TableauDeBord {
   en_cours: number;
   termines: number;
   mes_suivis: number;
-  activite: { type: 'modification' | 'note' | 'suivi'; appel_id: number; detail: string; auteur: string; nom_appelant: string | null; cree_le: string }[];
+  activite: { type: TypeEvenement; appel_id: number; detail: string; valeur: string | null; auteur: string; nom_appelant: string | null; cree_le: string }[];
 }
 
 export interface Employe {

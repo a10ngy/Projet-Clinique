@@ -11,6 +11,7 @@ import { routeurReferences } from './modules/references/references.routes.js';
 import { routeurTableauDeBord } from './modules/tableau-de-bord/tableau-de-bord.routes.js';
 import { routeurUtilisateurs } from './modules/utilisateurs/utilisateurs.routes.js';
 import { routeurJournal } from './modules/journal/journal.js';
+import { routeurParametres } from './modules/parametres/parametres.routes.js';
 
 export function creerApp() {
   const app = express();
@@ -33,6 +34,7 @@ export function creerApp() {
   app.use('/api/tableau-de-bord', exigerConnexion, routeurTableauDeBord);
   app.use('/api/utilisateurs', exigerConnexion, exigerPermission('utilisateurs:gerer'), routeurUtilisateurs);
   app.use('/api/journal', exigerConnexion, routeurJournal);
+  app.use('/api/parametres', exigerConnexion, routeurParametres);
 
   app.use('/api', routeIntrouvable);
   app.use(gestionErreurs);
