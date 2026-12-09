@@ -101,11 +101,11 @@ test('clôture : un changement de statut clôture ou rouvre seulement en franchi
   assert.equal(effetSurCloture('en_attente', 'en_cours'), null);
 });
 
-test('clôture : motif obligatoire, archivage facultatif', () => {
+test('clôture : motif obligatoire, archivage automatique (pas de case à cocher)', () => {
   const r = schemaCloture.safeParse({ version: 3, statut_id: 10 });
   assert.equal(r.success, false);
   assert.equal(r.error.issues[0].message, 'Motif de clôture requis');
   assert.deepEqual(schemaCloture.parse({ version: 3, statut_id: 10, motif_cloture_id: 1, commentaire: '  ' }), {
-    version: 3, statut_id: 10, motif_cloture_id: 1, commentaire: null, archiver: false,
+    version: 3, statut_id: 10, motif_cloture_id: 1, commentaire: null,
   });
 });
