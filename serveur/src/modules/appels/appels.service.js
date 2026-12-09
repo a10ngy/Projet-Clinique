@@ -161,12 +161,11 @@ export async function modifierAppel(id, { version, ...changements }, utilisateur
   return apres;
 }
 
-// Clôture avec motif (et archivage immédiat si demandé et permis)
-export async function cloturerDossier(id, { version, statut_id, motif_cloture_id, commentaire, archiver }, utilisateur) {
+// Clôture avec motif : le dossier est archivé automatiquement dans la même opération
+export async function cloturerDossier(id, { version, statut_id, motif_cloture_id, commentaire }, utilisateur) {
   const apres = await enTransaction(async (cx) => {
     const avant = await chargerAppel(id, cx);
     verifierModifiable(avant, utilisateur);
-    if (archiver && !peut(utilisateur.role, 'appels:archiver')) throw erreurHttp(403, 'Vous ne pouvez pas archiver un dossier');
     if (avant.version !== version) throw conflit(avant);
     if (avant.cloture_le) throw erreurHttp(409, 'Ce dossier est déjà clôturé.');
 
@@ -177,7 +176,7 @@ export async function cloturerDossier(id, { version, statut_id, motif_cloture_id
 
     const [maj] = await cx.query(
       `UPDATE appels SET statut_id = ?, motif_cloture_id = ?, cloture_le = NOW(), rappel_par_id = NULL, rappel_depuis = NULL,
-         archive_le = ${archiver ? 'NOW()' : 'NULL'}, version = version + 1, modifie_par_id = ?
+         archive_le = NOW(), version = version + 1, modifie_par_id = ?
        WHERE id = ? AND version = ?`,
       [statut_id, motif_cloture_id, utilisateur.id, id, version],
     );
@@ -187,8 +186,8 @@ export async function cloturerDossier(id, { version, statut_id, motif_cloture_id
     const evenements = [
       ...calculerChangements(avant, resultat),
       { type: 'cloture', champ: 'Clôture', nouvelle: motif.libelle, commentaire },
+      { type: 'archivage', champ: 'Archivage', nouvelle: 'Archivé automatiquement à la clôture' },
     ];
-    if (archiver) evenements.push({ type: 'archivage', champ: 'Archivage', nouvelle: 'Archivé' });
     await ajouterEvenements(id, utilisateur.id, evenements, cx);
     return resultat;
   });

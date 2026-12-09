@@ -77,13 +77,12 @@ export const schemaSuivi = z.object({
   prochain_rappel_le: dateIso.transform(versDateSql).nullish(),
 });
 
-// Clôture : une étape « terminé », un motif, un commentaire facultatif, et l'archivage tout de suite ou non
+// Clôture : une étape « terminé », un motif et un commentaire facultatif (l'archivage est automatique)
 export const schemaCloture = z.object({
   version: z.number({ message: 'Version manquante' }).int().positive(),
   statut_id: idRequis('Statut de clôture requis'),
   motif_cloture_id: idRequis('Motif de clôture requis'),
   commentaire: texteFacultatif(500),
-  archiver: z.boolean().default(false),
 });
 
 export const schemaReouverture = z.object({

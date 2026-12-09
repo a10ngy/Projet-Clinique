@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api, ErreurApi } from '../api/client';
 import type { FicheAppel } from '../api/types';
-import { useAuth } from '../contexte/Authentification';
 import { useReferences } from '../contexte/References';
 import { Alerte, Champ, Modale } from './Interface';
 
@@ -11,16 +10,14 @@ interface Props {
   onTermine: () => void;
 }
 
-// Clôturer : étape « terminé », motif obligatoire, commentaire, et archivage immédiat si permis
+// Clôturer : étape « terminé », motif obligatoire, commentaire ; le serveur archive automatiquement
 export function FenetreCloture({ fiche, onFermer, onTermine }: Props) {
-  const { peut } = useAuth();
   const { statuts, motifs_cloture } = useReferences();
   const statutsFinaux = statuts.filter((s) => s.groupe === 'termine' && s.actif);
   const [champs, setChamps] = useState({
     statut_id: String(statutsFinaux.find((s) => s.id === fiche.statut_id)?.id ?? statutsFinaux[0]?.id ?? ''),
     motif_cloture_id: '',
     commentaire: '',
-    archiver: false,
   });
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
@@ -33,7 +30,6 @@ export function FenetreCloture({ fiche, onFermer, onTermine }: Props) {
         statut_id: Number(champs.statut_id),
         motif_cloture_id: Number(champs.motif_cloture_id),
         commentaire: champs.commentaire || null,
-        archiver: champs.archiver,
       });
       onTermine();
     } catch (err) {
@@ -61,13 +57,8 @@ export function FenetreCloture({ fiche, onFermer, onTermine }: Props) {
           <Champ etiquette="Commentaire (facultatif)" erreur={erreurs.commentaire} large>
             <textarea rows={3} maxLength={500} value={champs.commentaire} onChange={(e) => setChamps({ ...champs, commentaire: e.target.value })} />
           </Champ>
-          {peut('appels:archiver') && (
-            <label className="case">
-              <input type="checkbox" checked={champs.archiver} onChange={(e) => setChamps({ ...champs, archiver: e.target.checked })} />
-              Archiver le dossier tout de suite
-            </label>
-          )}
         </div>
+        <Alerte type="info">Le dossier sera archivé automatiquement. Il restera consultable dans « Archives » et pourra être rouvert.</Alerte>
         <footer className="modale-actions">
           <button type="button" className="bouton bouton-secondaire" onClick={onFermer}>Annuler</button>
           <button type="submit" className="bouton">Clôturer</button>
